@@ -45,11 +45,10 @@ class CoreTest {
         // Let go close to home: back, without a try.
         val near = Machine(1); near.tick(true); repeat((NEAR / SIDE * TICKS).toInt() - 3) { near.tick(true) }; assertTrue(near.x - HOME < NEAR)
         val did = near.rest(); assertEquals(HOMED, did); assertEquals(COINS, near.coins); assertEquals(HOME, near.x, 0f); assertEquals(IDLE, near.phase)
-        // The button still held when the claw is home does not set it off again: it has to be let go first.
-        val kept = Machine(1); kept.tick(true); repeat(10) { kept.tick(true) }; repeat(TICKS) { kept.tick(false) }; assertEquals(IDLE, kept.phase)
-        val once = Machine(1); once.tick(true); repeat(TICKS) { once.tick(true) }; var n = 0; once.tick(false); while (once.phase != IDLE && n++ < 40 * TICKS) once.tick(true)
-        assertEquals(IDLE, once.phase); repeat(TICKS) { once.tick(true) }; assertEquals("held all along, it stays home", IDLE, once.phase); assertEquals(COINS - 1 + once.won, once.coins)
-        once.tick(false); once.tick(true); assertEquals(MOVING, once.phase)
+        // Pressed again while the claw is still on its way back, and held: it sets off again as soon as it is home and open, and that costs nothing until it is let go.
+        val once = Machine(1); once.tick(true); repeat(TICKS) { once.tick(true) }; once.tick(false); var n = 0; var homed = false
+        while (!homed && n++ < 40 * TICKS) homed = once.tick(true) and HOMED != 0
+        assertTrue(homed); assertEquals(IDLE, once.phase); val coins = once.coins; once.tick(true); assertEquals(MOVING, once.phase); repeat(TICKS) { once.tick(true) }; assertEquals(coins, once.coins); assertEquals(HOME + SIDE, once.x, .2f)
     }
 
     @Test fun `called back while the button is held, the claw goes home without a try - and only while it is on its way out`() {
@@ -115,6 +114,19 @@ class CoreTest {
         assertTrue("$slips slips: $back fell back, $lucky went down the chute; $held held", slips >= 8 && back >= 3 && held >= 8)
     }
 
+    @Test fun `a hold that is only just not good still slips before the claw is home`() {
+        // A small toy alone on the floor, so far off the claw's middle that the hold is a hair under good.
+        for (far in listOf(30f, 55f, 85f)) {
+            val m = Machine(1); m.tick(false); var n = 0; while (m.x < far && n++ < 20 * TICKS) m.tick(true)
+            m.toys.clear(); val t = Toy(2, m.x + .9f * SIZE[2] * (1f - FIRM) + .0005f, SIZE[2]); m.toys += t
+            var did = 0; n = 0; while (m.phase != LIFTING && n++ < 10 * TICKS) did = did or m.tick(false)
+            assertTrue(did and GRABBED != 0); assertFalse(m.firm); assertTrue("as good as a hold that is not good can be: ${m.hold(t)}", FIRM - m.hold(t) < .001f)
+            var slipped = -1f; n = 0; var d = 0
+            while (d and HOMED == 0 && n++ < 40 * TICKS) { d = m.tick(false); if (d and SLIPPED != 0) slipped = m.x }
+            assertTrue("from $far: it slipped at $slipped", slipped >= HOME + SHORT * .5f && slipped <= HOME + SHORT + 1f)
+        }
+    }
+
     @Test fun `closing on nothing is a miss, and costs its coin`() {
         // Room is made in the pit, and the claw let down where no toy is under its middle.
         var seen = 0
@@ -172,6 +184,23 @@ class CoreTest {
         }
         assertTrue(m.ended); assertEquals(1, over); assertEquals(0, m.coins); assertEquals(tries, COINS + m.won); assertEquals(m.won, m.counts.sum())
         m.tick(false); repeat(TICKS) { assertEquals(0, m.tick(true)) }; assertEquals(IDLE, m.phase); assertEquals(HOME, m.x, 0f)
+        // Not before everything lies still: played with care or anywhere, with toys slipping and falling back, the end is said only when the claw is home, the pit is full again and nothing moves.
+        for (seed in 1..12) for (care in listOf(true, false)) {
+            val g = Machine(seed); val chance = Random(seed); var n = 0; var said = 0
+            fun step(pressed: Boolean): Int {
+                val d = g.tick(pressed)
+                if (d and OVER != 0) { said++; assertEquals(IDLE, g.phase); assertEquals(COUNT, g.toys.size); assertTrue("seed $seed: something still moves", g.toys.all { it.vx == 0f && it.vy == 0f && !it.held }); assertTrue(g.calm > TICKS / 2); assertEquals(0, g.coins) }
+                return d
+            }
+            while (!g.ended && n++ < 60) {
+                repeat(TICKS / 4) { step(false) }; var k = 0; while (g.calm < TICKS && !g.ended && k++ < 20 * TICKS) step(false)
+                if (g.ended) break
+                val to = if (care) (g.open().filter { it.x - HOME >= NEAR && it.x <= RIGHT }.maxByOrNull { it.y }?.let { it.x - .5f * it.r } ?: 60f) else HOME + NEAR + chance.nextFloat() * (RIGHT - HOME - NEAR)
+                step(false); k = 0; while (g.x < to && k++ < 20 * TICKS) step(true)
+                k = 0; while (k++ < 40 * TICKS) { val d = step(false); if (g.ended || d and HOMED != 0) break }
+            }
+            assertTrue("seed $seed", g.ended); assertEquals("seed $seed", 1, said)
+        }
     }
 
     @Test fun `a player who lets go over the middle of the best toy to be had wins far more often than one who lets go anywhere`() {

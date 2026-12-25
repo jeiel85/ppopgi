@@ -33,9 +33,10 @@ const val CLOSE = .35f
 const val OPEN = .3f
 /** A toy up to this big is held as well as can be; a bigger one less well. */
 const val FIT = 7.5f
-/** How good a hold has to be to last all the way home, and to lift the toy at all. */
+/** How good a hold has to be to last all the way home, and to lift the toy at all. A hold between the two slips at least `SHORT` before home. */
 const val FIRM = .55f
 const val LOOSE = .2f
+const val SHORT = 1f
 const val GRAVITY = 160f
 /** No toy moves faster than this, and one that lies on something and moves slower than `REST` does not move at all. */
 const val FASTEST = 200f
@@ -100,7 +101,7 @@ class Machine(seed: Int) {
     /** How far the claw has carried what it holds, and after how far it slips. */
     private var gone = 0f; private var slipAt = 0f
     private var wait = 0f
-    /** The button has to be let go once before it sets the claw off again. */
+    /** The button has to be let go once after it set the claw off, before it sets it off again (a finger still down when the claw was called back does not send it out anew). */
     private var armed = true
     /** Toys still to drop into the pit: the seconds until each. */
     private val coming = ArrayList<Float>()
@@ -150,7 +151,8 @@ class Machine(seed: Int) {
         for (t in toys) if (t !== best && (hits(x - SPREAD * .6f, y, t) || hits(x + SPREAD * .6f, y, t) || hits(x, y + PALM, t))) t.vx += if (t.x >= x) 9f else -9f
         if (best == null) return MISSED
         best.held = true; best.vx = 0f; best.vy = 0f; holding = best; firm = q >= FIRM; ox = best.x - x; oy = best.y - y; gone = 0f
-        slipAt = if (firm) Float.MAX_VALUE else (q - LOOSE) / (FIRM - LOOSE) * ((UP - y) + (x - HOME))
+        // (A hold that is not good slips before the claw is home, however nearly good it was: at the latest a little short of it.)
+        slipAt = if (firm) Float.MAX_VALUE else (q - LOOSE) / (FIRM - LOOSE) * ((UP - y) + (x - HOME) - SHORT)
         return GRABBED
     }
 
@@ -160,8 +162,10 @@ class Machine(seed: Int) {
     /** A tick. `pressed` is whether the button is held. Says what happened, added up. */
     fun tick(pressed: Boolean): Int {
         val dt = 1f / TICKS; var did = 0; var carried = 0f
+        // (Let go at any time, the button counts again: pressed anew while the claw is still on its way back, it sets off as soon as it is home and open.)
+        if (!pressed) armed = true
         when (phase) {
-            IDLE -> { if (!pressed) armed = true else if (armed && coins > 0 && !ended) { armed = false; phase = MOVING } }
+            IDLE -> if (pressed && armed && coins > 0 && !ended) { armed = false; phase = MOVING }
             MOVING -> if (pressed) x = min(RIGHT, x + SIDE * dt) else if (x - HOME < NEAR) phase = RETURNING else { coins--; phase = DROPPING; did = did or DROPPED }
             DROPPING -> { y -= DOWN * dt; if (met()) { phase = CLOSING; wait = CLOSE; did = did or TOUCHED } }
             CLOSING -> { wait -= dt; grip = (1f - wait / CLOSE).coerceIn(0f, 1f); if (wait <= 0f) { did = did or take(); phase = LIFTING } }

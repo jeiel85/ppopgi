@@ -79,7 +79,8 @@ class MainActivity : ComponentActivity() {
         }
     }
     override fun onResume() { super.onResume(); resumed = true; awake = focused }
-    override fun onPause() { resumed = false; awake = false; super.onPause() }
+    // (The motor's hum is stopped here and now: what stops it otherwise waits for a frame, and with the screen turned off none may come.)
+    override fun onPause() { resumed = false; awake = false; sound.motor(0f); super.onPause() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); focused = hasFocus; awake = resumed && focused }
     override fun onDestroy() { sound.release(); super.onDestroy() }
 }

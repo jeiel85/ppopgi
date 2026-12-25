@@ -164,7 +164,7 @@ tap(find("소리 끄기")); check(lambda: named("소리 켜기"), "the sound can
 log.take(1); coins = COINS; mine = [0] * 12
 
 # A short touch: the claw sets off and comes back, and no coin is spent.
-coins, _, x = told(hold(120), coins, 120, "a short touch"); check(x is None, "a short touch is no try")
+coins, _, x = told(hold(250), coins, 250, "a short touch"); check(x is None, "a short touch is no try")
 check(lambda: (lambda s: s is not None and s["coins"] == COINS and s["hint"] is None)(machine()), "the coins are all there, and how to play is no longer said")
 
 # Tries. The first two are let go after a set time, and tell how fast the claw goes here; those after them are aimed at the toy a careful player would go for.
@@ -185,7 +185,8 @@ check(f"12가지 가운데 {sum(1 for n in mine if n)}가지" in w and all((f"{N
 t = time.time(); x, y = glass(); sh(f"input swipe {x} {int(HIGH * .93)} {x} {int(HIGH * .93)} 700"); check(lambda: (machine() or {}).get("panel") is None, "a touch beside the shelf closes it"); check(not [w for w in log.since(t) if w[0] != "toys"], "and is no hold on the machine")
 
 # Put aside while the finger is down: the claw is called home, and no coin is spent.
-t = time.time(); x, y = glass(); sh(f"input swipe {x} {y} {x} {y} 4000 & sleep 1.2; input keyevent 3; wait"); check(log.wait("back", 6, t) is not None, "leaving the app while the claw is on its way calls it back")
+t = time.time(); x, y = glass(); held = subprocess.Popen(["adb", "shell", f"input swipe {x} {y} {x} {y} 7000"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+check(log.wait("move", 12, t) is not None, "a long hold sets the claw off"); time.sleep(.8); sh("input keyevent 3"); check(log.wait("back", 6, t) is not None, "leaving the app while the claw is on its way calls it back"); held.wait(timeout=30)
 sh(f"am start -W -n {PKG}/com.jeiel85.ppopgi.ui.MainActivity"); h = log.wait("home", 20, t); check(h is not None and int(h[1]) == coins and not log.said("drop", t), f"and it comes home without a try: {h}")
 check(lambda: (lambda s: s is not None and s["coins"] == coins and s["panel"] is None)(machine()), "the coins are as they were")
 
