@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
@@ -188,6 +189,7 @@ fun Arcade(best: Best, sound: Sounds, soundOn: Boolean, setSound: () -> Unit, sa
 
     /** Whether a finger is on the machine. (While a panel is up, a touch beside the panel is none.) */
     val press by rememberUpdatedState { on: Boolean -> pressed = on && sheet == "" && !game.ended }
+    val taken by rememberUpdatedState { aside() }
     fun show(which: String) { aside(); sheet = which }
     fun again() {
         game = Machine((System.nanoTime() % 100000).toInt() + 1); turns.clear(); shelved.fill(0); marks[0] = -9f; marks[1] = -9f
@@ -202,8 +204,15 @@ fun Arcade(best: Best, sound: Sounds, soundOn: Boolean, setSound: () -> Unit, sa
             Modifier.fillMaxSize()
                 .semantics { contentDescription = "인형 뽑기 기계. 누르고 있으면 집게가 오른쪽으로 가고, 떼면 내려가요" }
                 .pointerInput(Unit) {
-                    // (Down is any finger on the screen; up is none left.)
-                    awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); press(e.changes.any { it.pressed }); for (c in e.changes) c.consume() } }
+                    // Down is any finger on the screen; up is none left. A touch that is taken away (the system takes the gesture for its own: going home, pulling the shade down)
+                    // comes as fingers lifted whose lifting was already used up: that is no letting go, and the claw is called back instead of dropped.
+                    awaitPointerEventScope {
+                        while (true) {
+                            val e = awaitPointerEvent(); val on = e.changes.any { it.pressed }
+                            if (!on && e.changes.any { it.changedToUpIgnoreConsumed() && it.isConsumed }) taken() else press(on)
+                            for (c in e.changes) c.consume()
+                        }
+                    }
                 },
         ) {
             // (On a screen lying on its side the machine stands between what is written at the top's two ends, and may be as high as the screen.)
