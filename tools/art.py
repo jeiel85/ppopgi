@@ -37,6 +37,14 @@ for name in TOYS:
     box = box.resize((256, 256), Image.LANCZOS); out = RES / f"{name}.webp"; box.save(out, "WEBP", quality=90, method=6); made.append(box); parts.append(r / half)
     print(f"{name}: ground #{int(ground[0]):02X}{int(ground[1]):02X}{int(ground[2]):02X}, ball {r / half:.3f} of half the picture, {out.stat().st_size // 1024} KB")
 print("val BALL = floatArrayOf(" + ", ".join(f"{p:.3f}f" for p in parts) + ")")
+
+# The title: the machine as it was drawn, and its claw taken out of it, so that it can go to and fro. Where the claw hung, the back of the glass box is drawn over from what is to its left and right.
+room = np.asarray(Image.open(ART / "title.png").convert("RGB")).astype(np.float32); y0, y1, x0, x1 = 362, 576, 388, 634
+left, right = room[y0:y1, x0 - 6:x0].mean(axis=1), room[y0:y1, x1:x1 + 6].mean(axis=1); part = np.linspace(0, 1, x1 - x0)[None, :, None]; bare = left[:, None] * (1 - part) + right[:, None] * part
+claw = room[y0:y1, x0:x1].copy(); a = np.clip((np.sqrt(((claw - bare) ** 2).sum(axis=2)) - 14) / 40, 0, 1); room[y0:y1, x0:x1] = bare
+thing = np.clip((claw - (1 - a[..., None]) * bare) / np.maximum(a[..., None], .05), 0, 255)
+out = RES / "claw.webp"; Image.fromarray(np.dstack([thing, a * 255]).astype(np.uint8), "RGBA").save(out, "WEBP", quality=90, method=6); print("claw:", (x1 - x0, y1 - y0), out.stat().st_size // 1024, "KB")
+out = RES / "title.webp"; Image.fromarray(room.clip(0, 255).astype(np.uint8)).save(out, "WEBP", quality=84, method=6); print("title:", out.stat().st_size // 1024, "KB; panel", room[1200, 500].round(), "room", room[60, 4].round(), room[1500, 2].round())
 if "--preview" in sys.argv:
     # Laid on a light and on a dark ground, with the ball's circle drawn in, to see the cut edges and the middles.
     from PIL import ImageDraw

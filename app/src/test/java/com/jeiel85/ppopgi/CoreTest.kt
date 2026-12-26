@@ -230,4 +230,29 @@ class CoreTest {
         for (wrong in listOf("", "2;3;1;0,0,0,2,0,0,0,0,0,0,0,1", "1;3;1;0,0,0,2,0,0,0,0,0,0,0", "1;3;1;0,0,0,2,0,0,0,0,0,0,0,1,0", "1;x;1;0,0,0,2,0,0,0,0,0,0,0,1", "1;3;1;0,0,0,-2,0,0,0,0,0,0,0,1", "1;4;1;0,0,0,2,0,0,0,0,0,0,0,1", "1;3;0;0,0,0,2,0,0,0,0,0,0,0,1", "1;3;1;0,0,0,2,0,0,0,0,0,0,0,1;9"))
             assertEquals(wrong, "1;0;0;0,0,0,0,0,0,0,0,0,0,0,0", Best(wrong).log)
     }
+
+    @Test fun `what is kept can be wiped, and is then as new`() {
+        val best = Best(); best.keep(3); best.keep(11); best.note(2); best.wipe()
+        assertEquals(Best().log, best.log); assertEquals(0, best.kinds); assertEquals(0, best.most); assertEquals(0, best.runs)
+        best.keep(1); assertFalse("the first run after it beats nothing", best.note(1)); assertEquals(best.log, Best(best.log).log)
+    }
+
+    @Test fun `a run is begun once the claw has set off, and stays so while a coin is spent or a toy won`() {
+        val m = Machine(7); assertFalse(m.begun); m.tick(false); assertFalse(m.begun); m.tick(true); assertTrue(m.begun)
+        // Called home without a try, the machine is as it was.
+        var n = 0; while (m.tick(false) and HOMED == 0 && n++ < 10 * TICKS) Unit; assertEquals(COINS, m.coins); assertFalse(m.begun)
+        m.tick(false); val to = m.aim()!!.x; n = 0; while (m.x < to && n++ < 20 * TICKS) m.tick(true); n = 0; while (m.tick(false) and HOMED == 0 && n++ < 40 * TICKS) Unit; assertTrue(m.begun)
+    }
+
+    @Test fun `the toy aimed at lies free and within the claw's reach`() {
+        for (seed in 1..20) {
+            val m = Machine(seed); val t = m.aim() ?: continue
+            assertTrue("seed $seed: ${t.x}", t.x - HOME >= NEAR && t.x <= RIGHT); assertTrue("seed $seed", m.toys.none { it !== t && it.y > t.y && kotlin.math.abs(it.x - t.x) < SPREAD + it.r })
+        }
+    }
+
+    @Test fun `a full-screen ad comes after the first two games, and not again for a while`() {
+        val b = Breaks(); assertFalse(b.due(0)); b.finished(); assertFalse(b.due(500)); b.finished(); assertTrue(b.due(500)); b.shown(500); b.finished()
+        assertFalse(b.due(501)); assertFalse(b.due(649)); assertTrue(b.due(650))
+    }
 }

@@ -25,18 +25,18 @@ val PLUM = Color(0xFF7B55C7)
 val RED = Color(0xFFE5486A)
 val GOLD = Color(0xFFFFC93C)
 val GOLD_LOW = Color(0xFFE39A1C)
-private val ROOM = Color(0xFFCFC0F4)
-private val ROOM_LOW = Color(0xFFB7A2EC)
-private val GROUND = Color(0xFF8F78CF)
-private val GROUND_LOW = Color(0xFF7A63BD)
-private val CAB = Color(0xFFFF7E93)
-private val CAB_LOW = Color(0xFFE25B76)
-private val CAB_PALE = Color(0xFFFFA6B5)
-private val BACK = Color(0xFFEAF6FF)
-private val BACK_LOW = Color(0xFFCDE6F8)
+val ROOM = Color(0xFF7D4C9C)
+val ROOM_LOW = Color(0xFF5E3685)
+private val GROUND = Color(0xFF46286A)
+private val GROUND_LOW = Color(0xFF361D55)
+val CAB = Color(0xFFF94AA4)
+val CAB_LOW = Color(0xFFCF2D80)
+val CAB_PALE = Color(0xFFFF8FC8)
+val BACK = Color(0xFFEAF6FF)
+val BACK_LOW = Color(0xFFCDE6F8)
 private val STEEL = Color(0xFFC5CCD8)
 private val STEEL_LOW = Color(0xFF7E8898)
-private val HOLE = Color(0xFF3B2A55)
+val HOLE = Color(0xFF3B2A55)
 
 /** The names of the kinds of toy, and how big the ball of each is in its picture: its radius as a part of half the picture's side (tools/art.py prints these). */
 val NAMES = listOf("곰", "토끼", "병아리", "돼지", "개구리", "판다", "펭귄", "여우", "고래", "문어", "고양이", "사자")
@@ -85,7 +85,7 @@ private fun DrawScope.picture(im: ImageBitmap, left: Float, top: Float, wide: Fl
     drawImage(im, IntOffset.Zero, IntSize(im.width, im.height), IntOffset(left.toInt(), top.toInt()), IntSize(wide.toInt().coerceAtLeast(1), high.toInt().coerceAtLeast(1)), alpha = alpha)
 
 /** A toy with its ball's middle at a place, so large that the ball is `r` across the screen's measure. */
-private fun DrawScope.toy(art: Art, kind: Int, cx: Float, cy: Float, r: Float, turned: Float = 0f) {
+internal fun DrawScope.toy(art: Art, kind: Int, cx: Float, cy: Float, r: Float, turned: Float = 0f) {
     val half = r / BALL[kind]
     rotate(turned, Offset(cx, cy)) { picture(art.toys[kind], cx - half, cy - half, half * 2, half * 2) }
 }

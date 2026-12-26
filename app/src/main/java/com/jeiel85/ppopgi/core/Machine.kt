@@ -105,6 +105,8 @@ class Machine(seed: Int) {
     private var armed = true
     /** Toys still to drop into the pit: the seconds until each. */
     private val coming = ArrayList<Float>()
+    /** Whether anything was done with it yet: the claw is out, a coin is spent, or a toy is won. */
+    val begun get() = phase != IDLE || coins != COINS || won != 0
     /** For how many ticks on end nothing has moved. */
     var calm = 0; private set
 
@@ -142,6 +144,9 @@ class Machine(seed: Int) {
         // (Stopped on something else before its tips were down beside the toy, it has only the top of it.)
         return if (y > t.y + t.r * .5f) q * .5f else q
     }
+
+    /** The toy a careful player goes for: one that nothing lies on, far enough from home, that the claw holds best. */
+    fun aim() = toys.filter { t -> t.x - HOME >= NEAR && t.x <= RIGHT && toys.none { o -> o !== t && o.y > t.y && abs(o.x - t.x) < SPREAD + o.r } }.maxByOrNull { t -> FIT / max(FIT, t.r) + t.y / 100f }
 
     /** The claw closes: it takes the toy it holds best, if it holds any well enough; the others it touched are pushed a little aside. */
     private fun take(): Int {
@@ -248,6 +253,9 @@ class Best(saved: String = "") {
     fun note(toys: Int): Boolean { val beat = runs > 0 && toys > most; runs++; most = max(most, toys); return beat }
     /** How many of the kinds have been won at least once. */
     val kinds get() = kept.count { it > 0 }
+
+    /** Forgets everything: the toys on the shelf too. */
+    fun wipe() { most = 0; runs = 0; kept.fill(0) }
 
     val log get() = "1;$most;$runs;${kept.joinToString(",")}"
 }
