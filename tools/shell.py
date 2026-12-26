@@ -78,7 +78,7 @@ def check(ok, what, seconds=8):
     print("ok" if ok else "FAILED", what, flush=True)
     if not ok:
         shot("failed"); xml = screen(); (G.out / "failed.xml").write_text(xml, "utf-8")
-        print("on the screen:", [w for w, b in nodes(xml)][:30], "| the log's last words:", log.all[-25:] if log else None, flush=True); raise SystemExit(what)
+        print("on the screen:", nodes(xml)[:30], "| on its side:", lying(), "| the log's last words:", log.all[-25:] if log else None, flush=True); raise SystemExit(what)
 
 class Log:
     """What the debug build says, in the order it said it."""
@@ -101,13 +101,16 @@ class Log:
             if got or time.time() > end: return got
             time.sleep(.2)
 
+def lying():
+    """Whether the emulator lies on its side now, or None when it does not say."""
+    m = re.search(r"mCurrentRotation=(?:ROTATION_)?(\d+)", sh("dumpsys window displays")); return None if m is None else int(m[1]) in (1, 90)
 def turn(way):
     """Turns the emulator (1: on its side, 0: upright). Now and then it takes no notice: then it is asked again, and that is said."""
     for k in range(6):
         sh(f"settings put system accelerometer_rotation 0; settings put system user_rotation {way}; wm user-rotation lock {way} 2>/dev/null || true"); end = time.time() + 8
         while time.time() < end:
-            m = re.search(r"mCurrentRotation=(?:ROTATION_)?(\d+)", sh("dumpsys window displays")); time.sleep(1)
-            if m and (int(m[1]) in (1, 90)) == (way == 1): return
+            now = lying(); time.sleep(1)
+            if now is (way == 1): return
         print("the emulator was asked again to turn", flush=True)
 def settle(limit=90):
     """For a minute or so after the emulator says it is up it is still busy starting its own apps, and a touch can then come seconds late.
@@ -190,7 +193,10 @@ def the_shell():
 
     # The title in other shapes of screen. (Turned on its side, the game first comes up upright: what counts is how it lies once it is still.)
     def shape(what, wide, high):
-        opened(what); check(lambda: (lambda t: t is not None and inside(t, wide, high))(title()), f"{what}: the title's name and its menu are all on the screen, and none of it lies on another part", 25); time.sleep(1); shot("title-" + what.replace(" ", "-"))
+        opened(what)
+        # (Now and then the emulator stands up again by itself. That is said, and it is turned once more: this is about how the title lies there.)
+        if lying() is not (wide > high): print(f"note {what}: the emulator had turned back", flush=True); turn(int(wide > high)); time.sleep(3)
+        check(lambda: (lambda t: t is not None and inside(t, wide, high))(title()), f"{what}: the title's name and its menu are all on the screen, and none of it lies on another part", 25); time.sleep(1); shot("title-" + what.replace(" ", "-"))
         goto("놀이 방법", "screen title how", f"{what}: how to play"); shot("how-" + what.replace(" ", "-")); back("screen title -", f"{what}: and back")
     sh("wm size 720x1280; wm density 320"); time.sleep(2); shape("a small phone", 720, 1280)
     sh("wm size reset; wm density reset"); time.sleep(3); opened("before it is turned"); turn(1); time.sleep(12); shape("on its side", HIGH, W)
