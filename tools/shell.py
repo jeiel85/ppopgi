@@ -30,6 +30,7 @@ class Game:
     again: str = "다시 하기"       # on the end panel
     go_on: str = "계속하기"
     counts: bool = True            # whether a stopped game counts before it goes on
+    own: str = ""                  # more to open the debug build with (the position a new game begins with, say)
     playing: Callable = lambda xml: True   # whether this screen, as it is told to a screen reader, is a game being played
     released: Callable = None      # tries the release build once a game was started there
 
@@ -125,7 +126,7 @@ def title(xml=None):
     return out if all(w in out for w in (G.name, *G.pages, *G.more)) and (G.first in out) != (G.resume in out and G.new in out) else None
 def opened(what, extras="--ez ads false"):
     """Opens the game as a player does, and waits for the title."""
-    sh("input keyevent 3"); sh(f"am force-stop {PKG}"); log.note(); sh(f"am start -n {PKG}/com.jeiel85.{G.tag}.ui.MainActivity {extras}")
+    sh("input keyevent 3"); sh(f"am force-stop {PKG}"); log.note(); sh(f"am start -n {PKG}/com.jeiel85.{G.tag}.ui.MainActivity {extras} {G.own}")
     check(lambda: title() is not None, f"{what}: the title comes up", 60); time.sleep(1); return title()
 def goto(words, then, what, seconds=10):
     """Touches what has these words, and waits for the game to say that the screen it leads to is up. (A touch the emulator loses is made once more, and that is said.)"""
@@ -151,7 +152,7 @@ def begun(what):
 def the_shell():
     # Opened as a player opens it: the studio's mark, the title, and the pages of its menu.
     sh("input keyevent 3"); sh(f"am force-stop {PKG}"); subprocess.run(["adb", "shell", f"run-as {PKG} sh -c 'rm -f shared_prefs/play.xml'"], check=True); mark = log.note()
-    sh(f"am start -n {PKG}/com.jeiel85.{G.tag}.ui.MainActivity --ez ads false"); check(log.heard("screen logo", 40, mark) is not None, "opened, the studio's mark is shown"); shot("0-logo")
+    sh(f"am start -n {PKG}/com.jeiel85.{G.tag}.ui.MainActivity --ez ads false {G.own}"); check(log.heard("screen logo", 40, mark) is not None, "opened, the studio's mark is shown"); shot("0-logo")
     check(log.heard("screen title -", 20, mark) is not None, "the title follows by itself"); check(lambda: title() is not None, "it has the game's name and its menu", 40); time.sleep(1.5); t = title(); shot("0-title")
     check(G.first in t and inside(t, W, HIGH), f"a first title: {G.first}, all of it on the screen, and nothing on anything else ({t})")
     goto("놀이 방법", "screen title how", "how to play"); check(lambda: all(shown(w) for w in G.how) and named(G.close), "what there is to know is there"); shot("0-how"); check(not named(G.first), "under an open page the title is not there to be read or touched"); back("screen title -", "back closes the page")

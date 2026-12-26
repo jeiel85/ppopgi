@@ -79,6 +79,8 @@ def check(ok, what, seconds=8):
     if not ok:
         shot("failed"); xml = screen(); (OUT / "failed.xml").write_text(xml, "utf-8")
         print("on the screen:", says(xml)[:30], "| saved:", saved(), "| the log's last words:", [" ".join(w) for t, w in log.all[-25:]], flush=True)
+        # (Which window had the touches, and how the screen lay: a touch that never came to the game went somewhere else.)
+        print("in front:", " | ".join(l.strip() for l in sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mRotation=|imeControlTarget|isReadyToDispatch'").splitlines()[:12]), flush=True)
         raise SystemExit(what)
 def nodes(xml):
     out = []

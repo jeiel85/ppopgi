@@ -1,9 +1,13 @@
 package com.jeiel85.ppopgi.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
@@ -12,9 +16,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jeiel85.ppopgi.R
 import com.jeiel85.ppopgi.core.*
 import com.jeiel85.ppopgi.shop.*
 
@@ -81,3 +90,23 @@ private object Band : Ads {
 @Preview(widthDp = 320, heightDp = 480) @Composable fun MenuSmall() = Shell(going = true, ads = Band)
 @Preview(widthDp = 411, heightDp = 914, fontScale = 1.6f) @Composable fun MenuLarge() = Shell(ads = Band)
 @Preview(widthDp = 600, heightDp = 960) @Composable fun MenuTablet() = Shell(ads = Band)
+
+// ---------------------------------------------------------------- the store's pictures (tools/store.sh)
+private const val PHONE = "spec:width=1080px,height=1920px,dpi=420"
+private const val COVER = "spec:width=1024px,height=500px,dpi=160"
+/** The wide picture at the head of the store page: the machine's sign and the toys right under it, with a few more of them to either side. */
+@Preview(device = COVER) @Composable fun StoreCover() = Box(Modifier.fillMaxSize().background(DARK)) {
+    val picture = ImageBitmap.imageResource(R.drawable.title); val art = art()
+    Canvas(Modifier.fillMaxSize()) {
+        // The sign, then the picture from the toys' ears down: the air over them is left out.
+        val left = 162; val u = 700f / 1024; fun rows(from: Int, to: Int, top: Int) = drawImage(picture, IntOffset(0, from), IntSize(1024, to - from), IntOffset(left, top), IntSize(700, ((to - from) * u).toInt() + 1))
+        rows(0, 372, -8); rows(496, 880, -8 + (372 * u).toInt())
+        for ((k, at) in listOf(Triple(4, 78f, 404f), Triple(10, 70f, 228f), Triple(5, 948f, 408f), Triple(7, 958f, 232f)).withIndex()) toy(art, at.first, at.second, at.third, 78f + k % 2 * 6f)
+    }
+    Box(Modifier.offset(162.dp, (-8).dp)) { Name(700.dp, null, true) }
+}
+@Preview(device = PHONE) @Composable fun Store1() = Shell()
+@Preview(device = PHONE) @Composable fun Store2() = Screen({ Machine(7).also { m -> m.tick(false); repeat(2 * TICKS + 40) { m.tick(true) } } }, best = { "1;3;2;1,0,2,0,0,1,0,0,0,0,1,0" }, down = true)
+@Preview(device = PHONE) @Composable fun Store3() = Screen({ Machine(7).let { m -> go(m, m.aim()!!.x) { it.phase == RETURNING && it.holding != null && it.x < 52f } } }, best = { "1;3;2;1,0,2,0,0,1,0,0,0,0,1,0" })
+@Preview(device = PHONE) @Composable fun Store4() = Shell(page = "shelf")
+@Preview(device = PHONE) @Composable fun Store5() = Screen({ ended(5, 4) }, best = { "1;${it.won};3;${it.counts.joinToString(",")}" }, record = true)
