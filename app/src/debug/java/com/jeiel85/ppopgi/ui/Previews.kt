@@ -67,7 +67,7 @@ private fun ended(seed: Int, care: Int): Machine { val m = played(seed, care); v
 private fun Shell(first: Screen = Screen.Title, page: String = "", record: String = "1;5;7;3,1,0,2,0,1,0,4,0,0,2,1", offer: Offer = Offer.Closed(Why.NotOnSale), going: Boolean = false, ads: Ads = NoAds) {
     val shop = remember { object : Shop { override val offer = offer; override fun buy(activity: android.app.Activity) {}; override fun ask() {} } }
     MaterialTheme(lightColorScheme(primary = PLUM, onPrimary = Color.White, surface = PANEL, onSurface = INK)) {
-        App(remember { Best(record) }, Mute, remember { Taste(true, true) { _, _ -> } }, shop, ads, {}, {}, "0.2.0", first = first, at = remember { if (going) played(7, 1) else Machine(7) }, page = page, frozen = true)
+        App(remember { Best(record) }, Mute, remember { Taste(true, true) { _, _ -> } }, shop, ads, {}, {}, "0.2.1", first = first, at = remember { if (going) played(7, 1) else Machine(7) }, page = page, frozen = true)
     }
 }
 /** A band where the ad would be, drawn grey. */
