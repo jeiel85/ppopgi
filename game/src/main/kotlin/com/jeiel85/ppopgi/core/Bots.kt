@@ -11,7 +11,7 @@ class Played(val round: Int, val score: Int, val seconds: Float, val grabs: Int,
 fun grab(run: Run, x: Float, dash: Boolean = false): List<Event> {
     val seen = ArrayList<Event>(); var t = 0f
     run.point(x); while (t < 2.2f && (kotlin.math.abs(run.claw.x - x) > .05f || kotlin.math.abs(run.claw.turn) > .35f)) { run.step(); t += Rules.STEP }
-    run.let(); t = 0f
+    if (!run.let()) return seen; t = 0f; while (run.phase == Phase.AIM && t < 3f) { run.step(); t += Rules.STEP }
     while (run.phase != Phase.AIM && run.phase != Phase.CLEARED && run.phase != Phase.LOST) { if (dash && run.phase == Phase.CARRY && run.claw.rope < 6f) run.point(1f); run.step(); seen += run.events; run.events.clear(); t += Rules.STEP; check(t < 30f) { "a grab without end: ${run.phase} seed ${run.seed}" } }
     run.forget(); return seen
 }

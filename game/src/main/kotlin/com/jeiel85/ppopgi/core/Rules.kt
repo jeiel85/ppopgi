@@ -43,7 +43,7 @@ object Rules {
     const val OFFERS = 3
 
     /** What has to be made in a round. */
-    fun target(round: Int): Int { val raw = 50.0 * 1.58.pow(round - 1); val step = if (raw < 200) 5 else if (raw < 2000) 10 else 100; return (raw / step).roundToInt() * step }
+    fun target(round: Int): Int { val raw = 50.0 * 1.62.pow(round - 1); val step = if (raw < 200) 5 else if (raw < 2000) 10 else 100; return (raw / step).roundToInt() * step }
     fun boss(round: Int) = round % 3 == 0
     const val TICKETS = 3
     /** What a run brings for the runs to come. */

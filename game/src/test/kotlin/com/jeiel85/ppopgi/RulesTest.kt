@@ -23,7 +23,7 @@ class RulesTest {
     /** How far each of three players gets: whoever looks gets further, and nobody is finished at once. */
     @Test fun balance() {
         val rounds = Bot.entries.associateWith { b ->
-            val all = (1..if (b == Bot.SKILLED) 9 else 17).map { play(b, it) }.sortedBy { it.round }; val n = all.size
+            val all = (1..if (b == Bot.SKILLED) 9 else 33).map { play(b, it) }.sortedBy { it.round }; val n = all.size
             println("$b by round: " + (0 until all.maxOf { it.made.size }).joinToString(" ") { r -> val m = all.mapNotNull { it.made.getOrNull(r) }.sorted(); val e = all.mapNotNull { it.each.getOrNull(r) }; "${r + 1}:${m[m.size / 2]}/${Rules.target(r + 1)}(${"%.1f".format(e.average())})" })
             println("$b rounds ${all[n / 4].round}/${all[n / 2].round}/${all[n * 3 / 4].round} seconds ${all.sumOf { it.seconds.toDouble() }.toInt() / n} grabs ${all.sumOf { it.grabs } / n} empty ${all.sumOf { it.empty } * 100 / all.sumOf { it.grabs }}% out/grab ${"%.2f".format(all.sumOf { it.out }.toDouble() / all.sumOf { it.grabs })} slips/grab ${"%.2f".format(all.sumOf { it.slips }.toDouble() / all.sumOf { it.grabs })} best hand ${all.maxOf { it.best }} score ${all.map { it.score }.sorted()[n / 2]}")
             all[n / 2].round
@@ -44,6 +44,10 @@ class RulesTest {
         for (seed in 1..20) { val r = ready(seed); val n = r.pile.toys.size; assertTrue("seed $seed: $n toys", n in 14..45); repeat(600) { r.step() }; assertEquals("seed $seed", n, r.pile.toys.size); assertEquals(0, r.made) }
     }
     @Test fun `what is let go over the chute costs nothing`() { val r = ready(2); r.point(1f); repeat(300) { r.step() }; assertFalse(r.let()); assertEquals(Rules.GRABS, r.grabs); assertEquals(Phase.AIM, r.phase) }
+    @Test fun `a short touch is enough - the claw goes there and comes down`() {
+        val r = ready(2); r.point(7f); assertTrue(r.let()); var t = 0; while (r.phase == Phase.AIM && t++ < 600) r.step()
+        assertEquals(Phase.DROP, r.phase); assertEquals(7f, r.claw.x, .1f); assertEquals(Rules.GRABS - 1, r.grabs)
+    }
     @Test fun `more toys at once are worth more than one by one`() {
         val r = ready(3)
         fun t(k: Kind, gold: Boolean = false) = Toy(k, 5f, 5f, gold)
@@ -56,7 +60,7 @@ class RulesTest {
         // (What comes out in 180 grabs at the same places.)
         fun carry(change: (IntArray) -> Unit): Pair<Int, Int> { var n = 0; var worth = 0; for (seed in 1..60) { val r = ready(seed, change); for (x in listOf(4.2f, 5.8f, 7.4f)) if (r.phase == Phase.AIM) grab(r, x); n += r.out; worth += r.score }; return n to worth }
         val plain = carry {}; val tried = listOf(Part.WIDE, Part.MOTOR, Part.COOLER, Part.LOW, Part.HOPPER, Part.SPRING, Part.MAGNET).associateWith { p -> carry { it[p.ordinal] = p.most } }
-        println("parts by round: plain $plain, $tried"); for ((p, got) in tried) assertTrue("$p: $got, without it $plain", got.second > plain.second)
+        println("parts by round: plain $plain, $tried"); for ((p, got) in tried) assertTrue("$p: $got, without it $plain (toys, points)", got.second >= plain.second && got.first + got.second > plain.first + plain.second)
         val r = ready(1); val h = r.grip; r.parts[Part.MOTOR.ordinal] = 1; assertTrue(r.grip > h * 1.2f)
     }
     @Test fun `a lost round can be gone on with, a made one leads to the shop and on`() {

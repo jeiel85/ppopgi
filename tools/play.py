@@ -49,7 +49,7 @@ def phase(): return run()[1] if run() else ""
 def drop(x):
     """Draws the claw to a place and lets it go; waits until the handful has been counted. (Places are parts of the screen's width.)"""
     until("the claw to be ready", lambda: phase() == "AIM", 40); left = run()[2]; sh(f"input swipe {round(W * .5)} {round(H * .55)} {round(W * x)} {round(H * .55)} 1300")
-    until("the claw to go down", lambda: run()[2] != left or phase() != "AIM", 8); until("the handful to be counted", lambda: phase() in ("AIM", "CLEARED", "LOST"), 60)
+    until("the claw to go down", lambda: run()[2] != left or phase() != "AIM", 15); until("the handful to be counted", lambda: phase() in ("AIM", "CLEARED", "LOST"), 60)
 def lose(then="LOST"):
     """Lets the claw down onto the wall of the chute, where there is little to take, until the round is lost. (A round that is made all the same leads through the shop.)"""
     n = 0
@@ -83,7 +83,7 @@ def game():
     sh("input keyevent 4"); screen("PLAY PAUSE"); shot("pause"); press("계속하기"); screen("PLAY NONE")
     sh("input keyevent 3"); time.sleep(1.5); start(); screen("PLAY PAUSE", 15); press("계속하기"); screen("PLAY NONE"); say("pausing, leaving and coming back work")
     # A press on the chute lets nothing down.
-    grabs = run()[2]; sh(f"input tap {round(W * .1)} {round(H * .55)}"); time.sleep(1.5); assert run()[2] == grabs or phase() != "AIM", last("run")
+    grabs = run()[2]; sh(f"input tap {round(W * .1)} {round(H * .55)}"); time.sleep(1.5); assert run()[2] == grabs and phase() == "AIM", last("run")
     # The first round, at a few places; if it is made, the shop: a part is bought if there are tickets for one.
     for x in (.5, .62, .74, .56, .8):
         if phase() in ("LOST", "CLEARED"): break

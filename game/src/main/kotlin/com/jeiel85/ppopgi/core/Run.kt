@@ -92,16 +92,19 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
 
     // ---- The thumb
     private var thumb = Float.NaN
-    fun point(x: Float) { thumb = x.coerceIn(.9f, Rules.WIDTH - 1.15f) }
-    /** The thumb is taken away. While aiming, that is the drop (unless the claw is over the chute). */
-    fun let(): Boolean { val had = !thumb.isNaN(); thumb = Float.NaN; if (phase != Phase.AIM || !had || claw.x < Rules.CHUTE + .5f) return false; phase = Phase.DROP; since = 0f; pressed = 0; grabs--; hand.clear(); events += Event.Down(claw.x); return true }
-    fun forget() { thumb = Float.NaN }
+    /** Where the claw goes to come down, once the thumb is gone. */
+    private var goal = Float.NaN
+    fun point(x: Float) { thumb = x.coerceIn(.9f, Rules.WIDTH - 1.15f); goal = Float.NaN }
+    /** The thumb is taken away. While aiming, the claw goes to where it was and comes down there (over the chute it does not). */
+    fun let(): Boolean { val at = thumb; thumb = Float.NaN; if (phase != Phase.AIM || at.isNaN() || at < Rules.CHUTE + .5f) return false; goal = at; return true }
+    fun forget() { thumb = Float.NaN; goal = Float.NaN }
 
     fun step() {
         val dt = Rules.STEP; time += dt; since += dt
         if (phase == Phase.CLEARED || phase == Phase.LOST) { rods(); pile.step(claw.rods); outs(); return }
         if (phase == Phase.POUR) { gap -= dt; if (gap <= 0f) rain.removeFirstOrNull()?.let { gap = .055f; pile.toys += it }; if (rain.isEmpty() && since > .9f && (since > 3.5f || pile.toys.none { it.y > 7.5f || it.vy < -2.5f })) { phase = Phase.AIM; since = 0f; pile.shut = false } }
-        trolley(dt); fingers(dt); rods()
+        trolley(dt); if (phase == Phase.AIM && abs(claw.x - goal) < .08f) { goal = Float.NaN; phase = Phase.DROP; since = 0f; pressed = 0; grabs--; hand.clear(); events += Event.Down(claw.x) }
+        fingers(dt); rods()
         val m = this[Part.MAGNET]; val pull = if (m > 0 && (phase == Phase.DROP || phase == Phase.CLOSE)) 26f * m else 0f
         // (What rains in falls past the claw; and what rode home on its back falls through when it opens.)
         pile.step(if (phase == Phase.POUR || phase == Phase.OPEN && claw.open > .6f) emptyList() else claw.rods, claw.wx(0f, -1.1f), claw.wy(0f, -1.1f), pull); carried(); outs()
@@ -110,7 +113,7 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
 
     private fun trolley(dt: Float) {
         val auto = when (phase) { Phase.CARRY -> if (claw.rope < 4.2f) 1.05f else claw.x; Phase.OPEN -> 1.05f; else -> Float.NaN }
-        val to = if (phase == Phase.DROP || phase == Phase.CLOSE) claw.x else if (!thumb.isNaN() && phase != Phase.OPEN) thumb else if (auto.isNaN()) claw.x else auto
+        val to = if (phase == Phase.DROP || phase == Phase.CLOSE) claw.x else if (!thumb.isNaN() && phase != Phase.OPEN) thumb else if (!goal.isNaN()) goal else if (auto.isNaN()) claw.x else auto
         val dash = if (!thumb.isNaN() || phase != Phase.CARRY) Rules.DASH else Rules.HOME; val want = ((to - claw.x) * 7f).coerceIn(-dash, dash); val dv = (want - claw.v).coerceIn(-Rules.PULL * dt, Rules.PULL * dt)
         claw.v += dv; claw.x += claw.v * dt; val l = claw.rope + .8f
         val wind = if (trick == Trick.WINDY && phase != Phase.CLOSE) sin(time * 1.9f) * 3.4f else 0f
@@ -190,6 +193,6 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
 
     fun copy(): Run {
         val c = Run(seed, gear); c.rng = Random(rng.nextInt()); c.pile = pile.copy(); c.claw = claw.copy(); parts.copyInto(c.parts); c.phase = phase; c.round = round; c.trick = trick; c.target = target; c.made = made; c.score = score; c.grabs = grabs; c.tickets = tickets; c.hand.clear(); c.hand += hand.map { it.copy() }
-        c.out = out; c.bestHand = bestHand; c.bestCount = bestCount; c.time = time; c.since = since; c.pressed = pressed; c.closedAt = closedAt; c.rain += rain.map { it.copy() }; c.gap = gap; c.first = first; c.empties = empties; c.heat = heat; c.load = load; c.strain = strain; c.thumb = thumb; return c
+        c.out = out; c.bestHand = bestHand; c.bestCount = bestCount; c.time = time; c.since = since; c.pressed = pressed; c.closedAt = closedAt; c.rain += rain.map { it.copy() }; c.gap = gap; c.first = first; c.empties = empties; c.heat = heat; c.load = load; c.strain = strain; c.thumb = thumb; c.goal = goal; return c
     }
 }
