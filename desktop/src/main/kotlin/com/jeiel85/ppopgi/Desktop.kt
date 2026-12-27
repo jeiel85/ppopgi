@@ -26,13 +26,14 @@ private val TALL = SIZE[1]
 /**
  * No words: the game in a window. "film <folder> <seed> <from> <until> <every> [round]": the game plays itself without a window,
  * and what is seen between two moments (in seconds) is saved every so many seconds, 540x1200 each (or as large as SIZE=1080x1920 in the environment says). With a round, the moments count from its beginning.
+ * "monkey <seed> <minutes>": everything is pressed at random, to see whether something breaks (Monkey.kt).
  * "pages <folder>": every screen once, as after some runs.
  */
 fun main(args: Array<String>) {
     val config = Lwjgl3ApplicationConfiguration(); config.setTitle("인형 뽑기")
     if (args.isEmpty()) { config.setWindowedMode(486, 1080); config.setForegroundFPS(60); Lwjgl3Application(Game(Bare("desktop", false)), config); return }
     config.setInitialVisible(false); config.setWindowedMode(270, 600); config.disableAudio(true)
-    if (args[0] == "pages") pages(args[1], config) else film(args[1], args[2].toInt(), args[3].toFloat(), args[4].toFloat(), args[5].toFloat(), args.getOrNull(6)?.toInt() ?: 1, config)
+    if (args[0] == "monkey") monkey(args[1].toInt(), args[2].toFloat(), "2;4820;7;9;99999;2,1,0,1,0;14,11,9,12,8,6,7,5,3,2,4,0,1,0,1,0;1,0,0,0,2,0,0,0,0,1,0,0,0,0,0,0", WIDE, TALL, config) else if (args[0] == "pages") pages(args[1], config) else film(args[1], args[2].toInt(), args[3].toFloat(), args[4].toFloat(), args[5].toFloat(), args.getOrNull(6)?.toInt() ?: 1, config)
 }
 /** The hand that plays: it looks at some places, goes to the best, lets go, and hurries a little on the way home. */
 private class Hand(val game: Game, seed: Int) {
