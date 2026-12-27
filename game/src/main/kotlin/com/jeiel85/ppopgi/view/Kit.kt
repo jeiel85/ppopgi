@@ -81,7 +81,7 @@ class Kit : Disposable {
 
     /** Writes something `high` units high, its middle line at `y`; `px` is how many pixels a unit is. Gives back how wide it is. */
     fun write(s: String, x: Float, y: Float, high: Float, px: Float, color: Color, align: Int = Align.center, big: Boolean = true, alpha: Float = 1f, shade: Color? = null, within: Float = 0f): Float {
-        val f = font(big, high * px); val scale = high * .72f / f.capHeight
+        if (high <= .001f || s.isEmpty()) return 0f; val f = font(big, high * px); val scale = high * .72f / f.capHeight
         f.data.setScale(scale); layout.setText(f, s, Color.WHITE, 0f, Align.left, false)
         if (within > 0f && layout.width > within) { f.data.setScale(scale * within / layout.width); layout.setText(f, s, Color.WHITE, 0f, Align.left, false) }
         val left = when { align and Align.right != 0 -> x - layout.width; align and Align.left != 0 -> x; else -> x - layout.width / 2 }
