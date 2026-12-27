@@ -83,9 +83,11 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
         pile.wall = Rules.WALL - .6f * this[Part.LOW]; claw.scale = Rules.CLAW * (1 + .13f * this[Part.WIDE]) * if (trick == Trick.SMALL) .82f else 1f
         rain.clear(); var full = pile.toys.sumOf { it.kind.area.toDouble() }.toFloat(); while (full < Rules.FULL + Rules.MORE * this[Part.HOPPER]) { val t = toy(); rain += t; full += t.kind.area }; gap = 0f; since = 0f; pile.shut = true; phase = Phase.POUR; claw.open = 1f
     }
+    /** A part that is there from the start. */
+    fun give(p: Part) { if (round != 1 || out > 0) return; parts[p.ordinal]++; begin() }
     private fun toy(): Toy {
         val size = rng.nextInt(100).let { if (it < 46) 0 else if (it < 80) 1 else if (it < 95) 2 else 3 }; val kind = Kind.entries[size * 4 + rng.nextInt(4)]
-        return Toy(kind, Rules.CHUTE + 1.3f + rng.nextFloat() * 5.4f, Rules.RAIL + 1.2f + rng.nextFloat(), rng.nextFloat() < .03f + .01f * g(Gear.LUCK) + .06f * this[Part.GILD]).also { it.turn = rng.nextFloat() * 360f }
+        return Toy(kind, Rules.CHUTE + 1.3f + rng.nextFloat() * 5.4f, Rules.RAIL + 1.2f + rng.nextFloat(), rng.nextFloat() < .03f + .01f * g(Gear.LUCK) + .06f * this[Part.GILD]).also { it.turn = (rng.nextFloat() - .5f) * 110f }
     }
 
     // ---- The thumb
@@ -134,7 +136,7 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
                 // The fingers give way a little at a time while the load is too heavy; what falls out makes it lighter, and they close again.
                 val shake = abs(claw.turn) * .10f; val much = load * (1 + shake) * if (trick == Trick.HEAVY) 1.3f else 1f; strain = max(0f, much - holds)
                 if (strain > 0f) claw.open = min(1f, claw.open + min(2f, .30f + strain * 1.2f) * dt) else if (pile.press < .035f) claw.open = max(0f, claw.open - .5f * dt)
-                if (claw.x < 1.35f && claw.by > pile.wall + 1.7f * claw.scale) { phase = Phase.OPEN; since = 0f; strain = 0f }
+                if ((claw.x < 1.35f || claw.x < Rules.CHUTE - .65f && abs(claw.v) < .5f) && claw.by > pile.wall + 1.7f * claw.scale) { phase = Phase.OPEN; since = 0f; strain = 0f }
             }
             Phase.OPEN -> { claw.open = min(1f, claw.open + 4.5f * dt); if (since > 1.15f && pile.toys.none { it.x < Rules.CHUTE && it.y < pile.wall + 1f } || since > 2.6f) count() }
             else -> { claw.rope += ((Rules.ROPE - claw.rope).coerceIn(-Rules.UP * dt, Rules.UP * dt)); claw.open = min(1f, claw.open + 3f * dt) }

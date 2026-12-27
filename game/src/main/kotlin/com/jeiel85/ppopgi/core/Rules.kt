@@ -8,7 +8,7 @@ object Rules {
     const val STEP = 1f / 120
     const val WIDTH = 10f
     /** Where the trolley runs, and how long the rope is when it is up. */
-    const val RAIL = 13.2f
+    const val RAIL = 12f
     const val ROPE = 1.5f
     const val CHUTE = 2.55f
     const val WALL = 5.3f
@@ -43,9 +43,11 @@ object Rules {
     const val OFFERS = 3
 
     /** What has to be made in a round. */
-    fun target(round: Int): Int { val raw = 50.0 * 1.45.pow(round - 1); val step = if (raw < 200) 5 else if (raw < 2000) 10 else 100; return (raw / step).roundToInt() * step }
+    fun target(round: Int): Int { val raw = 50.0 * 1.58.pow(round - 1); val step = if (raw < 200) 5 else if (raw < 2000) 10 else 100; return (raw / step).roundToInt() * step }
     fun boss(round: Int) = round % 3 == 0
     const val TICKETS = 3
+    /** What a run brings for the runs to come. */
+    fun coins(round: Int, out: Int, till: Int) = ((round * 5 + out) * (1 + .2f * till)).toInt()
 }
 
 enum class Family { SEA, WOOD, KITCHEN, NIGHT }
