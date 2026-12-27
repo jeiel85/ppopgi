@@ -1,2 +1,2 @@
-Fixed some sound effects that stayed silent the first time they played after opening the app.
-Fixed what happened when the ad button was pressed twice in a row.
+Uses far less memory.
+Reads its pictures ahead of time, so that it stumbles less when a new one comes into sight.
