@@ -8,10 +8,3 @@ dependencies {
   api("com.badlogicgames.gdx:gdx-freetype:1.14.2")
   testImplementation("junit:junit:4.13.2")
 }
-
-// ./gradlew :game:balance -Pruns=40 : bots play whole runs and print how far they get (see core/Bots.kt).
-tasks.register<JavaExec>("balance") {
-  classpath = sourceSets["main"].runtimeClasspath
-  mainClass.set("com.jeiel85.ppopgi.core.BotsKt")
-  args = listOf((project.findProperty("runs") ?: "30").toString())
-}

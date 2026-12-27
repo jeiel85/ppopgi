@@ -81,7 +81,7 @@ def game():
 
     press("게임 시작"); screen("PLAY NONE"); until("a run", lambda: phase() == "AIM", 40); shot("play")
     sh("input keyevent 4"); screen("PLAY PAUSE"); shot("pause"); press("계속하기"); screen("PLAY NONE")
-    sh("input keyevent 3"); time.sleep(1.5); start(); screen("PLAY PAUSE", 15); press("계속하기"); screen("PLAY NONE"); say("pausing, leaving and coming back work")
+    sh("input keyevent 3"); time.sleep(1.5); start(); until("the game to be in front again", lambda: APP in sh("dumpsys window | grep mCurrentFocus", ok=False), 20); time.sleep(2.5); screen("PLAY PAUSE", 15); press("계속하기"); screen("PLAY NONE"); say("pausing, leaving and coming back work")
     # A press on the chute lets nothing down.
     grabs = run()[2]; sh(f"input tap {round(W * .1)} {round(H * .55)}"); time.sleep(1.5); assert run()[2] == grabs and phase() == "AIM", last("run")
     # The first round, at a few places; if it is made, the shop: a part is bought if there are tickets for one.
