@@ -44,10 +44,10 @@ class Ui(val kit: Kit, private val feel: Feel) {
     fun button(id: String, label: String, cx: Float, cy: Float, wide: Float, tall: Float, color: Color = Ink.RUST, ink: Color = Ink.PAPER, small: String = "", icon: String = "", on: Boolean = true, act: () -> Unit) {
         val p = if (on) spot(id, cx - wide / 2, cy - tall / 2, wide, tall, act) else 0f; val k = 1 - p * .05f; val y = cy - p * .05f; val a = if (on) 1f else .45f
         kit.draw(kit.picture("bar"), cx + .05f, y - .1f * (1 - p), wide * k, tall * k, 0f, Ink.NIGHT, .55f * a); kit.draw(kit.picture("bar"), cx, y, wide * k, tall * k, 0f, color, a)
-        val left = if (icon.isNotEmpty()) tall * .62f else 0f
+        val left = if (icon.isNotEmpty()) tall * .74f else 0f
         if (icon.isNotEmpty()) fit(icon, cx - wide / 2 + tall * .5f, y, tall * .68f, tall * .66f, alpha = a)
         val size = tall * if (small.isEmpty()) .46f else .38f
-        kit.write(label, cx + left / 2, y + if (small.isEmpty()) 0f else tall * .15f, size, px, ink, alpha = a, within = wide - left - .5f)
+        kit.write(label, cx + left / 2, y + if (small.isEmpty()) 0f else tall * .15f, size, px, ink, alpha = a, within = wide - left - if (left > 0f) .42f else .5f)
         if (small.isNotEmpty()) kit.write(small, cx + left / 2, y - tall * .22f, tall * .25f, px, ink, big = false, alpha = a * .95f, within = wide - left - .4f)
     }
     /** Words that can be pressed. */
