@@ -54,7 +54,7 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
     /** Three more grabs in a round that seemed lost. */
     fun more() { over = false; done = 0f; stay = 0f }
     /** A round begins: the owner says what is to be made. */
-    fun hello() { known = 0; shown = 0f; done = 0f; over = false; tray.clear(); count = null; if (run.trick != Trick.NONE) visit(5, Words.name(run.trick), Words.effect(run.trick), 2.6f) else if (run.round > 1) visit(0, "${run.round}판", "목표 ${run.target}점", 1.6f) }
+    fun hello() { known = 0; shown = 0f; done = 0f; over = false; tray.clear(); count = null; if (run.trick != Trick.NONE) visit(5, Words.name(run.trick), Words.effect(run.trick), 2.6f) else if (run.round > 1) visit(0, "${run.round}판", "목표 %,d점".format(run.target), 1.6f) }
     private fun visit(p: Int, word: String, small: String, long: Float) { pose = p; says = word; under = small; stay = long; feel.sound("visit", .5f, if (p == 5) .8f else 1.1f) }
 
     fun point(x: Float) { idle = 0f; run.point((x - ox) / k) }
@@ -178,14 +178,16 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
         val g = kit.picture("bar"); for (m in intArrayOf(-1, 1)) { val x = c + m * (wide / 2 + post / 2); kit.batch.setColor(Ink.BRICK); kit.batch.draw(g, x - GLASS * k / 2, oy + GLASS * k / 2 - (post + .1f) / 2, GLASS * k / 2, (post + .1f) / 2, GLASS * k + .4f, post + .1f, 1f, 1f, 90f); kit.box(c + m * (wide / 2) - .04f, oy, .08f, GLASS * k, BRASS) }
         if (top + 2.9f < ui.h) kit.box(c - w / 2, top + 2.7f, w, ui.h - top - 2.7f, Ink.NIGHT)
         kit.draw(p, c, y, w, h)
-        val made = (shown + .5f).toInt(); val pop = 1 + .22f * thump; val left = c - w * .40f; ui.words("${run.round}판", left, y + .42f, .46f, Ink.MUSTARD, Align.left); if (run.trick != Trick.NONE) ui.words(Words.name(run.trick), left, y - .12f, .34f, Ink.PAPER, Align.left, within = 1.9f)
+        val made = (shown + .5f).toInt(); val pop = 1 + .22f * thump; val left = c - w * .40f; ui.words("${run.round}판", left, y + .42f, .46f, Ink.MUSTARD, Align.left); if (run.trick != Trick.NONE) ui.words(Words.name(run.trick), left, y - .1f, .33f, Ink.PAPER, Align.left, within = 1.9f)
         val a = ui.title("%,d".format(made), c - .1f, y + .32f, .98f * pop, if (made >= run.target) Ink.MUSTARD else Ink.PAPER, Align.center, within = 3.4f); ui.words("/ %,d".format(run.target), c + a / 2 + .12f, y + .2f, .44f, Ink.WOOL, Align.left)
-        val bw = w * .62f; val f = min(1f, shown / run.target); kit.box(c - bw / 2, y - .62f, bw, .2f, Ink.NIGHT); kit.box(c - bw / 2, y - .62f, bw * f, .2f, if (f >= 1f) Ink.MUSTARD else Ink.TEAL)
+        val bw = w * .74f; val f = min(1f, shown / run.target); kit.box(c - bw / 2, y - .62f, bw, .2f, Ink.NIGHT); kit.box(c - bw / 2, y - .62f, bw * f, .2f, if (f >= 1f) Ink.MUSTARD else Ink.TEAL)
         // Bulbs under the board, one after another.
         val n = 11; for (i in 0 until n) { val x = c + (i - (n - 1) / 2f) * w * .086f; val on = if (party > 0f) (lamps.toInt() + i) % 2 == 0 else (lamps.toInt() + i) % 4 != 0; val ly = top + .08f; if (on) kit.draw(kit.soft, x, ly, 1.1f, 1.1f, 0f, Ink.MUSTARD, .55f); ui.fit("lamp", x, ly, .36f, .36f, if (on) Color.WHITE else DIM) }
     }
 
-    private fun seat(n: Int, of: Int): Pair<Float, Float> { val room = min(3.5f, wide * .36f); val gap = min(.95f, room / max(1, of)); return trayX() + .92f * u + (n - 1) * gap to ty() }
+    private fun seat(n: Int, of: Int): Pair<Float, Float> { return trayX() + .8f * u + (n - 1) * gap(of) to ty() }
+    /** How far apart the toys lie in the tray: with many of them, closer and smaller. */
+    private fun gap(of: Int) = min(1.05f * u, wide * .215f / max(1, of - 1))
     private fun trayX() = ox + Rules.CHUTE * k + .45f
     private fun sumX() = ox + wide - wide * .19f
     private fun ty() = oy - .98f * u
@@ -194,7 +196,7 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
         // The tray: what came out, what it is worth, how often.
         val tx = trayX(); val tw = ox + wide - .1f - tx; kit.draw(kit.picture("bar"), tx + tw / 2, ty(), tw, 1.6f * u, 0f, Ink.NIGHT, .92f)
         val e = count; val landed = tray.count { it.landed }
-        for (f in tray) { val (sx, sy) = seat(f.n, tray.size); val t = min(1f, f.age / .34f); val fx = gx(Rules.CHUTE * .5f); val fy = oy - 2.2f; val leave = if (e != null && counted > 1.0f) (counted - 1f) * 5f else 0f; val r = u * min(.62f, .42f + f.toy.r * .25f) * min(1f, .8f + 2.2f / (tray.size + 2f))
+        for (f in tray) { val (sx, sy) = seat(f.n, tray.size); val t = min(1f, f.age / .34f); val fx = gx(Rules.CHUTE * .5f); val fy = oy - 2.2f; val leave = if (e != null && counted > 1.0f) (counted - 1f) * 5f else 0f; val r = min(u * min(.6f, .40f + f.toy.r * .25f), .36f + gap(tray.size) * .28f)
             toy(f.toy, MathUtils.lerp(fx, sx, t), MathUtils.lerp(fy, sy, t) + sin(t * MathUtils.PI) * 1.5f - leave * leave, r, f.turn * (1 - t), if (f.landed) max(0f, .3f - (f.age - .34f) * 1.6f) else 0f) }
         if (landed > 0 && !(e != null && counted > 1.05f)) {
             val pop = 1 + .28f * popped
@@ -204,7 +206,7 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
         // What is built in, and how many grabs and tickets are left.
         val some = Part.entries.filter { run[it] > 0 }; val y = oy - 2.36f * u; val gap = min(1.08f, tw / Rules.SLOTS)
         for (i in 0 until Rules.SLOTS) { val x = tx + gap * (i + .5f); kit.draw(kit.picture("slab"), x, y, gap * .92f, gap * .92f * min(1.1f, u), 0f, Ink.NIGHT, .55f); some.getOrNull(i)?.let { q -> ui.fit("part${q.ordinal}", x, y, gap * .8f, gap * .8f); if (run[q] > 1) { kit.draw(kit.disc, x + gap * .3f, y - gap * .3f, .36f, .36f, 0f, Ink.RUST); ui.title("${run[q]}", x + gap * .3f, y - gap * .3f, .27f) } } }
-        val g = oy - 3.38f * u; val most = max(run.grabs, Rules.GRABS); for (i in 0 until most) ui.fit("token", tx + .35f * u + i * .62f * u, g, .57f * u, .57f * u, if (i < run.grabs) Color.WHITE else GONE, if (i < run.grabs) 1f else .45f)
+        val g = oy - 3.38f * u; val most = max(run.grabs, Rules.GRABS); val next = min(.62f * u, (tw - 2f) / most); for (i in 0 until most) ui.fit("token", tx + .35f * u + i * next, g, .57f * u, .57f * u, if (i < run.grabs) Color.WHITE else GONE, if (i < run.grabs) 1f else .45f)
         ui.fit("ticket", ox + wide - 1.35f, g, .75f, .6f); ui.title("${run.tickets}", ox + wide - .85f, g, .5f, Ink.CREAM, Align.left)
     }
 
