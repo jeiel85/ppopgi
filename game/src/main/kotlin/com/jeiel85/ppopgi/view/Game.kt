@@ -67,13 +67,13 @@ class Game(private val host: Host) : ApplicationAdapter() {
             private val v = Vector3(); private var onGlass = false
             private fun at(x: Int, y: Int): Vector3 { v.set(x.toFloat(), y.toFloat(), 0f); return ui.cam.unproject(v) }
             override fun touchDown(x: Int, y: Int, pointer: Int, button: Int): Boolean {
-                if (still > 0f) return true
+                host.tell("touch $x,$y"); if (still > 0f) return true
                 if (pointer != 0) return true
                 if (place == Place.LOGO) { if (waiting.isEmpty()) go(Place.TITLE); return true }
                 val p = at(x, y); onGlass = !ui.down(p.x, p.y) && place == Place.PLAY && over == Over.NONE; if (onGlass) booth?.point(p.x); return true
             }
             override fun touchDragged(x: Int, y: Int, pointer: Int): Boolean { if (pointer == 0 && onGlass) booth?.point(at(x, y).x); return true }
-            override fun touchUp(x: Int, y: Int, pointer: Int, button: Int): Boolean { if (pointer == 0) { if (onGlass) booth?.let() else at(x, y).let { ui.up(it.x, it.y) }; onGlass = false }; return true }
+            override fun touchUp(x: Int, y: Int, pointer: Int, button: Int): Boolean { if (pointer == 0) { if (onGlass) { booth?.point(at(x, y).x); booth?.let() } else at(x, y).let { ui.up(it.x, it.y) }; onGlass = false }; return true }
             override fun touchCancelled(x: Int, y: Int, pointer: Int, button: Int): Boolean { if (pointer == 0) { booth?.run?.forget(); onGlass = false }; return true }
             override fun keyDown(key: Int): Boolean { if (key == Input.Keys.BACK || key == Input.Keys.ESCAPE) { if (still <= 0f) back(); return true }; return false }
         }
