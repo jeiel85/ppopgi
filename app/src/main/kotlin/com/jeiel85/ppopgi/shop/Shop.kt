@@ -5,10 +5,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.core.content.edit
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClient.BillingResponseCode
@@ -39,24 +35,16 @@ sealed interface Offer {
 }
 enum class Why { NoPlay, NotOnSale, NoAnswer }
 
-/** Where taking the ads away is bought. The screens know only this, so that they can be drawn where there is no shop (the previews). */
-interface Shop {
-    val offer: Offer
-    /** Whether the ads are bought off. */
-    val free: Boolean get() = offer == Offer.Owned
-    /** Opens Play's own sheet to buy it, if it is for sale. */
-    fun buy(activity: Activity)
-    /** Asks Play again what is owned and what is for sale (also what "구매 복원" does: a purchase made on another device is found). */
-    fun ask()
-}
-
 /**
  * The shop on Google Play. What Play says is owned is the truth; it is also remembered on the device (`noads`), so that an owner sees no ad in the moment before Play has answered,
  * or while Play cannot be reached. A purchase is acknowledged here, as there is no server: Play gives the money back for one that is not acknowledged within three days.
  * `tell`, if given, is told what happens ("shop open ₩2,500", "shop closed NotOnSale", "shop owned", …).
  */
-class PlayShop(context: Context, private val kept: SharedPreferences, private val tell: ((String) -> Unit)? = null) : Shop {
-    override var offer by mutableStateOf<Offer>(if (kept.getBoolean("noads", false)) Offer.Owned else Offer.Asking); private set
+class PlayShop(context: Context, private val kept: SharedPreferences, private val tell: ((String) -> Unit)? = null) {
+    /** (Written on the main thread, read on the game's.) */
+    @Volatile var offer: Offer = if (kept.getBoolean("noads", false)) Offer.Owned else Offer.Asking; private set
+    /** Whether the ads are bought off. */
+    val free get() = offer == Offer.Owned
     private val main = Handler(Looper.getMainLooper())
     private var details: ProductDetails? = null
     private var connecting = false
@@ -93,7 +81,8 @@ class PlayShop(context: Context, private val kept: SharedPreferences, private va
         })
     }
 
-    override fun ask() {
+    /** Asks Play again what is owned and what is for sale (also what "구매 복원" does: a purchase made on another device is found). */
+    fun ask() {
         if (!client.isReady) { connect(); return }
         client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(ProductType.INAPP).build()) { result, purchases ->
             main.post {
@@ -111,7 +100,7 @@ class PlayShop(context: Context, private val kept: SharedPreferences, private va
         if (!p.isAcknowledged) client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) { result -> tell?.invoke("shop acknowledged ${result.responseCode}") }
         return true
     }
-    private fun remember(owned: Boolean) { if (kept.getBoolean("noads", false) != owned) kept.edit { putBoolean("noads", owned) } }
+    private fun remember(owned: Boolean) { if (kept.getBoolean("noads", false) != owned) kept.edit().putBoolean("noads", owned).apply() }
 
     /** Asks what it costs. */
     private fun price() {
@@ -129,7 +118,8 @@ class PlayShop(context: Context, private val kept: SharedPreferences, private va
         }
     }
 
-    override fun buy(activity: Activity) {
+    /** Opens Play's own sheet to buy it, if it is for sale. */
+    fun buy(activity: Activity) {
         val d = details ?: return; val token = d.oneTimePurchaseOfferDetailsList?.firstOrNull()?.offerToken
         val what = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).apply { if (token != null) setOfferToken(token) }.build()
         val result = client.launchBillingFlow(activity, BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(what)).build())

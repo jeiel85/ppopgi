@@ -4,4 +4,4 @@ dependencyResolutionManagement {
   repositories { google(); mavenCentral() }
 }
 rootProject.name = "ppopgi"
-include(":game", ":desktop")
+include(":app", ":game", ":desktop")
