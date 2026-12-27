@@ -143,6 +143,7 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
         // The glass itself: two streaks of light, darker towards its edges.
         for ((x, w) in arrayOf(.16f to .55f, .26f to .18f)) kit.draw(kit.dot, ox + wide * x + 1.2f, oy + h * .55f, w, h * 1.15f, -14f, Ink.PAPER, .045f)
         kit.batch.setColor(Ink.NIGHT.r, Ink.NIGHT.g, Ink.NIGHT.b, .7f); kit.batch.draw(kit.fade, ox, top - 1.5f, wide, 1.6f)
+        if (there > .1f) return
         if (run.phase == Phase.AIM && !taught && grabs < 2) hint(if (grabs == 0) "누른 채 움직이고, 떼면 내려가요" else "여럿을 한꺼번에 뽑으면 점수가 곱해져요")
         else if (run.phase == Phase.CARRY && !taught && grabs == 1 && run.load > 0f) hint("무거우면 가는 길에 놓쳐요")
     }
@@ -178,19 +179,22 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
         val g = kit.picture("bar"); for (m in intArrayOf(-1, 1)) { val x = c + m * (wide / 2 + post / 2); kit.batch.setColor(Ink.BRICK); kit.batch.draw(g, x - GLASS * k / 2, oy + GLASS * k / 2 - (post + .1f) / 2, GLASS * k / 2, (post + .1f) / 2, GLASS * k + .4f, post + .1f, 1f, 1f, 90f); kit.box(c + m * (wide / 2) - .04f, oy, .08f, GLASS * k, BRASS) }
         if (top + 2.9f < ui.h) kit.box(c - w / 2, top + 2.7f, w, ui.h - top - 2.7f, Ink.NIGHT)
         kit.draw(p, c, y, w, h)
-        val made = (shown + .5f).toInt(); val pop = 1 + .22f * thump; val left = c - w * .40f; ui.words("${run.round}판", left, y + .42f, .46f, Ink.MUSTARD, Align.left); if (run.trick != Trick.NONE) ui.words(Words.name(run.trick), left, y - .1f, .33f, Ink.PAPER, Align.left, within = 1.9f)
-        val a = ui.title("%,d".format(made), c - .1f, y + .32f, .98f * pop, if (made >= run.target) Ink.MUSTARD else Ink.PAPER, Align.center, within = 3.4f); ui.words("/ %,d".format(run.target), c + a / 2 + .12f, y + .2f, .44f, Ink.WOOL, Align.left)
-        val bw = w * .74f; val f = min(1f, shown / run.target); kit.box(c - bw / 2, y - .62f, bw, .2f, Ink.NIGHT); kit.box(c - bw / 2, y - .62f, bw * f, .2f, if (f >= 1f) Ink.MUSTARD else Ink.TEAL)
+        val made = (shown + .5f).toInt(); val pop = 1 + .22f * thump; val left = c - w * .40f; ui.words("${run.round}판", left, y - (if (run.trick != Trick.NONE) .06f else .3f), .46f, Ink.MUSTARD, Align.left); if (run.trick != Trick.NONE) ui.words(Words.name(run.trick), left, y - .56f, .33f, Ink.PAPER, Align.left, within = 1.9f)
+        val a = ui.title("%,d".format(made), c - .1f, y - .28f, .92f * pop, if (made >= run.target) Ink.MUSTARD else Ink.PAPER, Align.center, within = 3.4f); ui.words("/ %,d".format(run.target), c + a / 2 + .12f, y - .4f, .44f, Ink.WOOL, Align.left)
+        val bw = w * .74f; val f = min(1f, shown / run.target); kit.box(c - bw / 2, y - 1.02f, bw, .2f, Ink.NIGHT); kit.box(c - bw / 2, y - 1.02f, bw * f, .2f, if (f >= 1f) Ink.MUSTARD else Ink.TEAL)
         // Bulbs under the board, one after another.
         val n = 11; for (i in 0 until n) { val x = c + (i - (n - 1) / 2f) * w * .086f; val on = if (party > 0f) (lamps.toInt() + i) % 2 == 0 else (lamps.toInt() + i) % 4 != 0; val ly = top + .08f; if (on) kit.draw(kit.soft, x, ly, 1.1f, 1.1f, 0f, Ink.MUSTARD, .55f); ui.fit("lamp", x, ly, .36f, .36f, if (on) Color.WHITE else DIM) }
     }
 
     private fun seat(n: Int, of: Int): Pair<Float, Float> { return trayX() + .8f * u + (n - 1) * gap(of) to ty() }
     /** How far apart the toys lie in the tray: with many of them, closer and smaller. */
-    private fun gap(of: Int) = min(1.05f * u, wide * .215f / max(1, of - 1))
-    private fun trayX() = ox + Rules.CHUTE * k + .45f
+    private fun gap(of: Int) = min(1.05f * u, (if (of < 4) sumX() - 1.75f - trayX() - .8f * u else wide * .19f) / max(1, of - 1))
+    private fun trayX() = max(ox + Rules.CHUTE * k + .45f, ui.w / 2 - frontW() / 2 + frontW() * .395f)
+    private fun frontW() = min(ui.w, wide + 2 * post) + .1f
+    /** How far everything on the front lies below its upper edge, to come to lie in the sunk panel of the picture, as far as there is room for it. */
+    private fun sunk() = min(frontW() * .115f, max(0f, oy - ui.low * .5f - 3.8f * u))
     private fun sumX() = ox + wide - wide * .19f
-    private fun ty() = oy - .98f * u
+    private fun ty() = oy - .98f * u - sunk()
     private fun front() {
         val w = min(ui.w, wide + 2 * post) + .1f; val c = ui.w / 2; val p = kit.picture("front"); val z = w / p.regionWidth; kit.draw(p, c, oy - p.regionHeight * z / 2, w, p.regionHeight * z); if (oy > p.regionHeight * z) kit.box(c - w / 2, 0f, w, oy - p.regionHeight * z + .05f, Ink.DARK)
         // The tray: what came out, what it is worth, how often.
@@ -200,14 +204,14 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
             toy(f.toy, MathUtils.lerp(fx, sx, t), MathUtils.lerp(fy, sy, t) + sin(t * MathUtils.PI) * 1.5f - leave * leave, r, f.turn * (1 - t), if (f.landed) max(0f, .3f - (f.age - .34f) * 1.6f) else 0f) }
         if (landed > 0 && !(e != null && counted > 1.05f)) {
             val pop = 1 + .28f * popped
-            if (e != null && counted > .42f) { val up = Interpolation.pow2In.apply(((counted - .75f) / .3f).coerceIn(0f, 1f)); ui.title("%,d".format(e.total), MathUtils.lerp(sumX(), ui.w / 2, up), MathUtils.lerp(ty(), top + 1.7f, up), 1.05f * u * pop, Ink.MUSTARD, within = 3f) }
+            if (e != null && counted > .42f) { val up = Interpolation.pow2In.apply(((counted - .75f) / .3f).coerceIn(0f, 1f)); ui.title("%,d".format(e.total), MathUtils.lerp(sumX(), ui.w / 2, up), MathUtils.lerp(ty(), top + 1.14f, up), 1.05f * u * pop, Ink.MUSTARD, within = 3f) }
             else { ui.title("$sum", sumX() - .28f, ty(), .72f * u * (if (e == null) pop else 1f), Ink.PAPER, Align.right, within = 1.5f); if (e != null && counted > .16f) ui.title("× ${e.times}", sumX() - .08f, ty(), .72f * u * pop, Ink.EMBER, Align.left, within = 1.6f) }
         } else if (e != null && e.toys.isEmpty()) ui.words("빈손", tx + tw / 2, ty(), .52f, Ink.WOOL)
         // What is built in, and how many grabs and tickets are left.
-        val some = Part.entries.filter { run[it] > 0 }; val y = oy - 2.36f * u; val gap = min(1.08f, tw / Rules.SLOTS)
+        val some = Part.entries.filter { run[it] > 0 }; val y = oy - 2.36f * u - sunk(); val gap = min(1.08f, tw / Rules.SLOTS)
         for (i in 0 until Rules.SLOTS) { val x = tx + gap * (i + .5f); kit.draw(kit.picture("slab"), x, y, gap * .92f, gap * .92f * min(1.1f, u), 0f, Ink.NIGHT, .55f); some.getOrNull(i)?.let { q -> ui.fit("part${q.ordinal}", x, y, gap * .8f, gap * .8f); if (run[q] > 1) { kit.draw(kit.disc, x + gap * .3f, y - gap * .3f, .36f, .36f, 0f, Ink.RUST); ui.title("${run[q]}", x + gap * .3f, y - gap * .3f, .27f) } } }
-        val g = oy - 3.38f * u; val most = max(run.grabs, Rules.GRABS); val next = min(.62f * u, (tw - 2f) / most); for (i in 0 until most) ui.fit("token", tx + .35f * u + i * next, g, .57f * u, .57f * u, if (i < run.grabs) Color.WHITE else GONE, if (i < run.grabs) 1f else .45f)
-        ui.fit("ticket", ox + wide - 1.35f, g, .75f, .6f); ui.title("${run.tickets}", ox + wide - .85f, g, .5f, Ink.CREAM, Align.left)
+        val g = oy - 3.38f * u - sunk(); val most = max(run.grabs, Rules.GRABS); val next = min(.62f * u, (tw - 2f) / most); for (i in 0 until most) ui.fit("token", tx + .35f * u + i * next, g, .57f * u, .57f * u, if (i < run.grabs) Color.WHITE else GONE, if (i < run.grabs) 1f else .45f)
+        kit.draw(kit.picture("bar"), ox + wide - 1.02f, g, 1.75f, .78f, 0f, Ink.NIGHT, .6f); ui.fit("ticket", ox + wide - 1.4f, g, .75f, .6f); ui.title("${run.tickets}", ox + wide - .85f, g, .5f, Ink.CREAM, Align.left)
     }
 
     /** The owner leans in from the right, before the glass. */

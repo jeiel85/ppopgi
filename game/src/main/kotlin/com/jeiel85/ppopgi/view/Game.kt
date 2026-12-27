@@ -131,7 +131,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
     private val gifts get() = host.trade.free || host.trade.ready
 
     private fun controls() {
-        ui.round("멈춤", ui.w - .95f, ui.high - .75f, .5f, { show(Over.PAUSE) }) { x, y, r -> for (s in intArrayOf(-1, 1)) kit.box(x + s * r * .3f - r * .13f, y - r * .42f, r * .26f, r * .84f, Ink.PAPER) }
+        ui.round("멈춤", ui.w - .85f, ui.high - .4f, .46f, { show(Over.PAUSE) }) { x, y, r -> for (s in intArrayOf(-1, 1)) kit.box(x + s * r * .3f - r * .13f, y - r * .42f, r * .26f, r * .84f, Ink.PAPER) }
     }
 
     private fun logo() {
@@ -186,7 +186,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
             val l = r[q]; val can = r.tickets >= r.price(q); ui.panel(c, y, w, h - .2f); ui.fit("part${q.ordinal}", c - w / 2 + 1.2f, y, 1.6f, h - .6f); val x = c - w / 2 + 2.25f
             ui.title(Words.name(q), x, y + h * .2f, .52f, Ink.DARK, Align.left); ui.words(Words.effect(q), x, y - h * .09f, .39f, Ink.DENIM, Align.left, within = w - 4.75f)
             for (n in 0 until q.most) kit.draw(kit.disc, x + .1f + n * .3f, y - h * .3f, .2f, .2f, 0f, if (n < l) Ink.RUST else Ink.WOOL, if (n < l) 1f else .5f)
-            ui.button("달기 ${Words.name(q)}", "${r.price(q)}", c + w / 2 - 1.3f, y, 2.05f, 1.2f, if (can) Ink.RUST else Ink.WOOL, icon = "ticket") { if (r.buy(q)) { stock[i] = null; look = q; ears.sound("bang", .5f, 1.3f); ears.sound("total", .6f) } else ears.sound("empty", .5f) }
+            ui.button("달기 ${Words.name(q)}", "${r.price(q)}", c + w / 2 - 1.3f, y, 2.05f, 1.2f, if (can) Ink.TEAL else Ink.WOOL, icon = "ticket") { if (r.buy(q)) { stock[i] = null; look = q; ears.sound("bang", .5f, 1.3f); ears.sound("total", .6f) } else ears.sound("empty", .5f) }
         }
         val y1 = high - h * 3 - .7f; val cost = 1 + rolls
         ui.button("다시 고르기", "다시 고르기", c - w / 4 + .03f, y1, w / 2 - .15f, 1.15f, if (r.tickets >= cost) Ink.TEAL else Ink.WOOL, small = "표 ${cost}장") { if (r.pay(cost)) { rolls++; stock(); ears.sound("ticket") } else ears.sound("empty", .5f) }

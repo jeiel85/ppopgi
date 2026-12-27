@@ -23,11 +23,12 @@ def patch(name, w, h, round_, inset):
 patch("bar", 640, 150, 30, 12); patch("slab", 640, 800, 40, 15)
 
 # The name: fat letters of felt, each sewn on askew with its own thread, over a dark cloth that shows all around.
-W, H, S = 1300, 640, 2; font = ImageFont.truetype(str(ROOT / "assets/fonts/title.ttf"), 292 * S); im = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0)); dark = Image.new("L", im.size, 0); parts = []
-def glyph(ch, x, y, turn, col, thread):
-    b = font.getbbox(ch); t = Image.new("L", (b[2] - b[0] + 90, b[3] - b[1] + 90), 0); ImageDraw.Draw(t).text((45 - b[0], 45 - b[1]), ch, 255, font, stroke_width=9, stroke_fill=255); t = t.filter(ImageFilter.GaussianBlur(7)).point(lambda v: 255 if v > 118 else 0).filter(ImageFilter.GaussianBlur(1.4)).rotate(turn, Image.BICUBIC, expand=True); parts.append((t, int(x * S - t.width / 2), int(y * S - t.height / 2), col, thread))
+W, H, S = 1300, 640, 2; loose, dense = (ImageFont.truetype(str(ROOT / "assets/fonts/title.ttf"), n * S) for n in (292, 356)); im = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0)); dark = Image.new("L", im.size, 0); parts = []
+def glyph(ch, x, y, turn, col, thread, full=False):
+    """`full`: a letter of many strokes. It is cut larger and leaner, so that the gaps between its strokes stay open and it can be read."""
+    font, fat, soft, cut = (dense, 0, 9, 192) if full else (loose, 9, 7, 118); b = font.getbbox(ch); t = Image.new("L", (b[2] - b[0] + 90, b[3] - b[1] + 90), 0); ImageDraw.Draw(t).text((45 - b[0], 45 - b[1]), ch, 255, font, stroke_width=fat, stroke_fill=255); t = t.filter(ImageFilter.GaussianBlur(soft)).point(lambda v: 255 if v > cut else 0).filter(ImageFilter.GaussianBlur(1.4)).rotate(turn, Image.BICUBIC, expand=True); parts.append((t, int(x * S - t.width / 2), int(y * S - t.height / 2), col, thread))
 CREAM, MUST, RUST, TEAL = (251, 243, 223), (240, 169, 58), (214, 76, 56), (96, 176, 168)
-for ch, x, y, turn, col, th in (("인", 300, 170, 6, CREAM, RUST), ("형", 585, 178, -4, MUST, (120, 60, 30)), ("뽑", 720, 462, 5, RUST, CREAM), ("기", 1000, 452, -6, TEAL, CREAM)): glyph(ch, x, y, turn, col, th)
+for ch, x, y, turn, col, th in (("인", 300, 170, 6, CREAM, RUST), ("형", 600, 180, -4, MUST, (120, 60, 30)), ("뽑", 720, 470, 5, RUST, CREAM), ("기", 1025, 462, -6, TEAL, CREAM)): glyph(ch, x, y, turn, col, th, ch in "형뽑")
 for t, x, y, *_ in parts: dark.paste(255, (x, y), t)
 far = np.asarray(dark) > 100; far |= np.roll(far, 10 * S, 0); rim = np.clip((15 * S - distance_transform_edt(~far)) / 3 + grain(*far.shape, 3) * .5, 0, 1); cloth = (np.array([44, 28, 38]) * (1 + wool(*far.shape)[..., None] * .22)).clip(0, 255); im = Image.fromarray(np.dstack([cloth, rim * 255]).astype(np.uint8), "RGBA")
 for t, x, y, col, th in parts:
