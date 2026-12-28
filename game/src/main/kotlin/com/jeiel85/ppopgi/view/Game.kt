@@ -129,7 +129,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
         ui.begin(dt); kit.batch.begin()
         if (place == Place.PLAY && b != null) {
             if (over == Over.NONE || over == Over.LOST || over == Over.SHOP) b.step(dt)
-            b.draw(); val now = b.run.round * 1000 + b.run.grabs * 10 + b.run.phase.ordinal; if (now != put && b.run.line != null) { put = now; jot() }
+            b.draw(); val now = (b.run.round * 1000 + b.run.grabs * 10 + b.run.phase.ordinal) * 100 + b.run.out % 100; if (now != put && b.run.line != null) { put = now; jot() }
             if (over == Over.NONE && b.done > .9f) { if (!b.run.lost) { if (stocked != b.run.round) { stocked = b.run.round; stock(); rolls = 0; given = false; keep(); jot() }; show(Over.SHOP) } else if (revived) finish() else show(Over.LOST) }
         }
         when (place) { Place.LOGO -> logo(); Place.TITLE -> title(); Place.PLAY -> if (over != Over.SHOP) controls() }
