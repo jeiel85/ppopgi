@@ -73,6 +73,10 @@ def lose(then="LOST"):
         if n > 60: fail("a run that does not end")
     say(f"{n} drops: {last('run')}"); screen(f"PLAY {then}", 40)
 def kept(name): m = re.search(rf'name="{name}">([^<]*)<', sh(f"run-as {PKG} cat shared_prefs/arcade.xml", ok=False)); return m and m[1]
+def alike(a, b):
+    """The same run: everything alike, and every toy the same one in its place. (They go on lying in a heap after it was read, and settle by a hair.)"""
+    p, q = a.split("|"), b.split("|"); m, n = p[0].split(";"), q[0].split(";"); s, t = ([[int(v) for v in e.split(",")] for e in l[16].split("/")] for l in (m, n))
+    return p[1:] == q[1:] and m[:16] + m[17:] == n[:16] + n[17:] and len(s) == len(t) and all(c[0] == d[0] and c[4] == d[4] and abs(c[1] - d[1]) < 200 and abs(c[2] - d[2]) < 200 for c, d in zip(s, t))
 def crashed(): return re.search(r"FATAL EXCEPTION.*|signal \d+ \(SIG.*|ANR in com\.jeiel85.*", adb("logcat", "-d", "-b", "main,crash,system", "-t", "3000"))
 def start(*extra): sh(f"am start -W -n {PKG}/{APP}.MainActivity " + " ".join(extra))
 
@@ -110,7 +114,7 @@ def game():
     again = 0
     if phase() == "AIM":
         time.sleep(1); was = kept("run"); assert was and was.startswith("1;"), was; again = len(lines); had = run(); sh(f"am force-stop {PKG}"); start(); screen("TITLE NONE", 60); until("the run to be offered", lambda: "이어 하기" in places(), 8); shot("left"); press("이어 하기"); screen("PLAY NONE")
-        until("the run once more", lambda: any(l.startswith("run ") for l in lines[again:]), 40); time.sleep(2); assert kept("run") == was and run() == had, (was, kept("run"), had, run()); say("a run the system has closed goes on")
+        until("the run once more", lambda: any(l.startswith("run ") for l in lines[again:]), 40); time.sleep(2); assert alike(kept("run"), was) and run() == had, (was, kept("run"), had, run()); say("a run the system has closed goes on")
     lose(); time.sleep(.6); shot("lost")
     # Going on for an ad, if one came (that is up to the network): the test ad is watched, closed, and the run goes on.
     until("an answer of the ads", lambda: any(l.startswith("ads reward") for l in lines[again:]), 40); say(last("ads reward"))
