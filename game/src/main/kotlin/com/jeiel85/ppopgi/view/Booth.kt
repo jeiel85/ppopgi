@@ -88,7 +88,7 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
         if (at(.16f)) { sum = e.sum; popped = 1f; feel.sound("tick", .8f, 1.3f) }
         if (at(.42f)) {
             val big = e.toys.size > 1 && e.total * 2 >= run.target || e.times >= 12; popped = 1f; feel.sound(if (big) "jackpot" else "total", .9f, 1f); feel.knock(if (big) 160 else 40, if (big) 1f else .6f); bits.sparks(sumX(), ty(), if (big) 26 else 10, if (big) 11f else 6f, Ink.MUSTARD, 1.2f)
-            if (big) { shake = max(shake, .5f); flash = .5f; party = 2.2f; bits.strips(ui.w / 2, oy + 3f, 30, 3.6f, 14f); bits.word("%,d".format(e.total), ui.w / 2, gy(7.6f), 1.9f, Ink.MUSTARD, 1.3f); visit(3, "", "", 1.4f) }
+            if (big) { shake = max(shake, .5f); flash = .5f; party = 2.2f; bits.strips(ui.w / 2, oy + 3f, 30, 3.6f, 14f); bits.word(commas(e.total), ui.w / 2, gy(7.6f), 1.9f, Ink.MUSTARD, 1.3f); visit(3, "", "", 1.4f) }
             if (e.pairs > 0) bits.word("같은 인형 ${e.pairs + 1}", ui.w / 2, gy(6.2f), .55f, Ink.PAPER, 1.2f)
         }
         if (at(1.05f)) { known += e.total; thump = 1f; feel.sound("tick", .7f, 1.6f) }
@@ -180,7 +180,7 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
         if (top + 2.9f < ui.h) kit.box(c - w / 2, top + 2.7f, w, ui.h - top - 2.7f, Ink.NIGHT)
         kit.draw(p, c, y, w, h)
         val made = (shown + .5f).toInt(); val pop = 1 + .22f * thump; val left = c - w * .40f; ui.words("${run.round}판", left, y - (if (run.trick != Trick.NONE) .06f else .3f), .46f, Ink.MUSTARD, Align.left); if (run.trick != Trick.NONE) ui.words(Words.name(run.trick), left, y - .56f, .33f, Ink.PAPER, Align.left, within = 1.9f)
-        val a = ui.title("%,d".format(made), c - .1f, y - .28f, .92f * pop, if (made >= run.target) Ink.MUSTARD else Ink.PAPER, Align.center, within = 3.4f); ui.words("/ %,d".format(run.target), c + a / 2 + .12f, y - .4f, .44f, Ink.WOOL, Align.left)
+        val a = ui.title(commas(made), c - .1f, y - .28f, .92f * pop, if (made >= run.target) Ink.MUSTARD else Ink.PAPER, Align.center, within = 3.4f); ui.words("/ %,d".format(run.target), c + a / 2 + .12f, y - .4f, .44f, Ink.WOOL, Align.left)
         val bw = w * .74f; val f = min(1f, shown / run.target); kit.box(c - bw / 2, y - 1.02f, bw, .2f, Ink.NIGHT); kit.box(c - bw / 2, y - 1.02f, bw * f, .2f, if (f >= 1f) Ink.MUSTARD else Ink.TEAL)
         // Bulbs under the board, one after another.
         val n = 11; for (i in 0 until n) { val x = c + (i - (n - 1) / 2f) * w * .086f; val on = if (party > 0f) (lamps.toInt() + i) % 2 == 0 else (lamps.toInt() + i) % 4 != 0; val ly = top + .08f; if (on) kit.draw(kit.soft, x, ly, 1.1f, 1.1f, 0f, Ink.MUSTARD, .55f); ui.fit("lamp", x, ly, .36f, .36f, if (on) Color.WHITE else DIM) }
@@ -204,7 +204,7 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
             toy(f.toy, MathUtils.lerp(fx, sx, t), MathUtils.lerp(fy, sy, t) + sin(t * MathUtils.PI) * 1.5f - leave * leave, r, f.turn * (1 - t), if (f.landed) max(0f, .3f - (f.age - .34f) * 1.6f) else 0f) }
         if (landed > 0 && !(e != null && counted > 1.05f)) {
             val pop = 1 + .28f * popped
-            if (e != null && counted > .42f) { val up = Interpolation.pow2In.apply(((counted - .75f) / .3f).coerceIn(0f, 1f)); ui.title("%,d".format(e.total), MathUtils.lerp(sumX(), ui.w / 2, up), MathUtils.lerp(ty(), top + 1.14f, up), 1.05f * u * pop, Ink.MUSTARD, within = 3f) }
+            if (e != null && counted > .42f) { val up = Interpolation.pow2In.apply(((counted - .75f) / .3f).coerceIn(0f, 1f)); ui.title(commas(e.total), MathUtils.lerp(sumX(), ui.w / 2, up), MathUtils.lerp(ty(), top + 1.14f, up), 1.05f * u * pop, Ink.MUSTARD, within = 3f) }
             else { ui.title("$sum", sumX() - .28f, ty(), .72f * u * (if (e == null) pop else 1f), Ink.PAPER, Align.right, within = 1.5f); if (e != null && counted > .16f) ui.title("× ${e.times}", sumX() - .08f, ty(), .72f * u * pop, Ink.EMBER, Align.left, within = 1.6f) }
         } else if (e != null && e.toys.isEmpty()) ui.words("빈손", tx + tw / 2, ty(), .52f, Ink.WOOL)
         // What is built in, and how many grabs and tickets are left.
