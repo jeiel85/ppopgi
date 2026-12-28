@@ -1,2 +1,1 @@
-Uses far less memory.
-Reads its pictures ahead of time, so that it stumbles less when a new one comes into sight.
+Scores and call-outs now have a dark edge, so they can be read on any background.
