@@ -100,9 +100,11 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
     /** The steps of a scale, higher with every toy. */
     private fun step(n: Int): Float { val steps = intArrayOf(0, 2, 4, 7, 9); val i = (n - 1).coerceIn(0, 14); return Math.pow(2.0, (steps[i % 5] + 12 * (i / 5)) / 12.0).toFloat() * .75f }
 
+    /** Whoever else wants to know what happens (the goals). */
+    var seen: (Event) -> Unit = {}
     private fun hear() {
         if (run.events.isEmpty()) return
-        val all = ArrayList(run.events); run.events.clear(); val c = run.claw
+        val all = ArrayList(run.events); run.events.clear(); val c = run.claw; all.forEach(seen)
         for (e in all) when (e) {
             is Event.Down -> { feel.sound("down", .6f); feel.knock(10, .3f) }
             is Event.Closed -> { feel.sound("clamp", .8f, if (e.n > 0) 1f else 1.2f); feel.knock(35, .8f); shake = max(shake, .12f); if (e.n >= 3) slow = .3f; bits.tufts(gx(c.wx(0f, -1.4f)), gy(c.wy(0f, -1.4f)), 6, 3f, Ink.CREAM) }

@@ -41,6 +41,8 @@ object Rules {
     const val MORE = 4.5f
     const val SLOTS = 6
     const val OFFERS = 3
+    /** Tickets for each step of a part that is taken out (the cheapest costs 3). */
+    const val BACK = 2
 
     /** What has to be made in a round. */
     fun target(round: Int): Int { val raw = 50.0 * 1.62.pow(round - 1); val step = if (raw < 200) 5 else if (raw < 2000) 10 else 100; return (raw / step).roundToInt() * step }

@@ -178,14 +178,20 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
     }
 
     // ---- Between rounds
-    /** Three parts that can still be built in; those already in more likely than not. */
+    /** Three parts that can still be built in; those already in more likely than not, all the more when every place is taken (for a new one another has to go first). */
     fun offers(): List<Part> {
-        val full = parts.count { it > 0 } >= slots; val can = Part.entries.filter { this[it] < it.most && (this[it] > 0 || !full) }.toMutableList(); val some = ArrayList<Part>()
-        while (some.size < Rules.OFFERS && can.isNotEmpty()) { val w = can.map { if (this[it] > 0) 3 else 2 }; var k = rng.nextInt(w.sum()); var i = 0; while (k >= w[i]) k -= w[i++]; some += can.removeAt(i) }
+        val full = parts.count { it > 0 } >= slots; val can = Part.entries.filter { this[it] < it.most }.toMutableList(); val some = ArrayList<Part>()
+        while (some.size < Rules.OFFERS && can.isNotEmpty()) { val w = can.map { if (this[it] > 0) 3 else if (full) 1 else 2 }; var k = rng.nextInt(w.sum()); var i = 0; while (k >= w[i]) k -= w[i++]; some += can.removeAt(i) }
         return some
     }
     fun price(p: Part) = p.price + this[p] * 2
-    fun buy(p: Part): Boolean { if (phase != Phase.CLEARED || tickets < price(p) || this[p] >= p.most || this[p] == 0 && parts.count { it > 0 } >= slots) return false; tickets -= price(p); parts[p.ordinal]++; return true }
+    fun buy(p: Part): Boolean { if (phase != Phase.CLEARED || tickets < price(p) || this[p] >= p.most || !fits(p)) return false; tickets -= price(p); parts[p.ordinal]++; return true }
+    /** Whether there is a place for it. */
+    fun fits(p: Part) = this[p] > 0 || parts.count { it > 0 } < slots
+    /** What is given back for a part, whatever its steps have cost. */
+    fun back(p: Part) = this[p] * Rules.BACK
+    /** A part is taken out, with all its steps. */
+    fun sell(p: Part): Boolean { if (phase != Phase.CLEARED || this[p] == 0) return false; tickets += back(p); parts[p.ordinal] = 0; return true }
     fun pay(n: Int): Boolean { if (tickets < n) return false; tickets -= n; return true }
     fun gain(n: Int) { tickets += n }
     fun next() { if (phase != Phase.CLEARED) return; round++; begin() }

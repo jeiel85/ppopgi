@@ -62,7 +62,7 @@ private fun film(out: String, seed: Int, from: Float, until: Float, every: Float
 }
 
 private fun pages(out: String, config: Lwjgl3ApplicationConfiguration) {
-    val host = Bare("0.3.0").also { it.write("save", "2;4820;7;9;214;2,1,0,1,0;14,11,9,12,8,6,7,5,3,2,4,0,1,0,1,0;1,0,0,0,2,0,0,0,0,1,0,0,0,0,0,0") }
+    val host = Bare("0.3.0").also { it.write("save", "2;4820;7;9;214;2,1,0,1,0;14,11,9,12,8,6,7,5,3,2,4,0,1,0,1,0;1,0,0,0,2,0,0,0,0,1,0,0,0,0,0,0"); it.write("goals", "1;1,1,1,1,1,0,1,0,0" + ",0".repeat(21) + ";5,7,8;64,0,2") }
     val game = Game(host).also { it.tick = 1f / 60; it.wide = WIDE; it.tall = TALL; it.seed = 11 }
     Lwjgl3Application(object : ApplicationListener by game {
         override fun render() {
@@ -70,9 +70,9 @@ private fun pages(out: String, config: Lwjgl3ApplicationConfiguration) {
             fun wait(s: Float, play: Boolean = false) { var t = 0f; while (t < s) { if (play) hand.step(1f / 60); buffer.begin(); game.render(); buffer.end(); t += 1f / 60 } }
             fun shot(name: String, after: Float = 1f) { wait(after); shoot(buffer, "$out/%02d-$name.png".format(n++)) }
             shot("logo", .7f); wait(2.4f); shot("title")
-            for (o in listOf(Over.GEAR, Over.BOOK, Over.SETTINGS, Over.HOW, Over.CREDITS, Over.WIPE)) { game.show(o); shot(o.name.lowercase(), .3f) }
+            for (o in listOf(Over.GEAR, Over.GOALS, Over.BOOK, Over.SETTINGS, Over.HOW, Over.CREDITS, Over.WIPE)) { game.show(o); shot(o.name.lowercase(), .3f) }
             game.show(Over.NONE); wait(.1f); game.ui.tap("게임 시작"); wait(6f, true); game.show(Over.PAUSE); shot("pause", .3f); game.show(Over.NONE)
-            val run = game.booth!!.run; hand.reach(4); var t = 0f; while (game.over != Over.SHOP && !run.lost && t < 90f) { wait(.25f, true); t += .25f }; shot("shop", .8f)
+            val run = game.booth!!.run; hand.reach(4); var t = 0f; while (game.over != Over.SHOP && !run.lost && t < 90f) { wait(.25f, true); t += .25f }; shot("shop", 3f); Part.entries.firstOrNull { run[it] > 0 }?.let { game.ui.tap("부품 ${com.jeiel85.ppopgi.view.Words.name(it)}") }; shot("part", .3f)
             while (!run.lost) { if (run.phase == Phase.CLEARED) run.next(); if (run.phase == Phase.AIM) grab(run, Rules.CHUTE + 1.2f) else run.step() }; game.booth!!.hello(); run.events += com.jeiel85.ppopgi.core.Event.Lost(); game.show(Over.NONE); wait(2.4f); shot("lost", .8f); game.ui.tap("끝내기"); shot("result", 1.6f); println("$n pages"); buffer.dispose(); Gdx.app.exit()
         }
     }, config)

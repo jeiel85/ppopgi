@@ -91,7 +91,7 @@ adb("uninstall", PKG, ok=False); adb("install", "-r", "-g", DEBUG, wait=240); st
 screen("TITLE NONE", 60); clear(); shot("title")
 
 def game():
-    for name, over in (("정비", "GEAR"), ("인형 도감", "BOOK"), ("놀이 방법", "HOW"), ("만든 이들", "CREDITS"), ("설정", "SETTINGS")):
+    for name, over in (("정비", "GEAR"), ("과제", "GOALS"), ("인형 도감", "BOOK"), ("놀이 방법", "HOW"), ("만든 이들", "CREDITS"), ("설정", "SETTINGS")):
         press(name); screen(f"TITLE {over}"); shot(over.lower())
         if over != "SETTINGS": press("돌아가기") if over == "GEAR" else sh("input keyevent 4"); screen("TITLE NONE")
     press("소리"); until("sound off", lambda: kept("sound") == "off", 8); press("소리"); until("sound on", lambda: kept("sound") == "on", 8)
@@ -132,7 +132,10 @@ def game():
             screen("PLAY NONE", 15); shot("revived"); assert run()[2] == "3", last("run"); lose("RESULT")
         else: screen("PLAY LOST", 15); press("끝내기")
     else: press("끝내기")
-    screen("PLAY RESULT", 40); time.sleep(1.2); shot("result"); save = kept("save"); say(f"kept: {save}"); assert not kept("run"), kept("run"); assert save and save.startswith("2;") and int(save.split(";")[1]) > 0, save
+    screen("PLAY RESULT", 40); time.sleep(1.2); shot("result"); save = kept("save"); say(f"kept: {save}")
+    # What was tried for: every goal the game told of is kept as done, and no other.
+    told = {l for l in lines if l.startswith("goal ")}; goals = kept("goals"); say(f"goals {sorted(told)}: {goals}"); assert goals and goals.startswith("1;") and goals.split(";")[1].split(",").count("1") == len(told), (told, goals)
+    assert not kept("run"), kept("run"); assert save and save.startswith("2;") and int(save.split(";")[1]) > 0, save
     press("다시 뽑기"); screen("PLAY NONE", 20); until("the claw to be ready", lambda: phase() == "AIM", 40); press("멈춤"); screen("PLAY PAUSE"); press("처음 화면으로"); screen("TITLE NONE"); assert "이어 하기" in places(), places(); shot("going"); press("이어 하기"); screen("PLAY NONE")
     sh(f"am force-stop {PKG}"); start(); screen("TITLE NONE", 60); until("the run to be offered", lambda: "이어 하기" in places(), 8); assert kept("save") == save, (kept("save"), save); say("a run left, gone on with, and the record after a restart are right")
     if (c := crashed()): fail(c[0])
