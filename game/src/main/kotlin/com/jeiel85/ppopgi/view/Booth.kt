@@ -55,6 +55,8 @@ class Booth(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
     fun more() { over = false; done = 0f; stay = 0f }
     /** A round begins: the owner says what is to be made. */
     fun hello() { known = 0; shown = 0f; done = 0f; over = false; tray.clear(); count = null; if (run.trick != Trick.NONE) visit(5, Words.name(run.trick), Words.effect(run.trick), 2.6f) else if (run.round > 1) visit(0, "${run.round}판", "목표 %,d점".format(run.target), 1.6f) }
+    /** A run that was gone on with: nothing is said again, and what had been made stands on the board at once. */
+    fun back() { known = run.made; shown = run.made.toFloat(); stay = 0f; over = run.phase == Phase.CLEARED || run.lost; done = if (over) .5f else 0f }
     private fun visit(p: Int, word: String, small: String, long: Float) { pose = p; says = word; under = small; stay = long; feel.sound("visit", .5f, if (p == 5) .8f else 1.1f) }
 
     fun point(x: Float) { idle = 0f; run.point((x - ox) / k) }

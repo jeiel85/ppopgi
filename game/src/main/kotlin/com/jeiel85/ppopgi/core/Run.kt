@@ -5,6 +5,7 @@ import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -191,8 +192,28 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
     /** Three more grabs in the round that was lost. */
     fun revive() { if (phase != Phase.LOST) return; grabs = 3; phase = Phase.AIM; since = 0f }
 
+    /** The run as it stands, as one line: what is left of it when the system closes the game. Null while the claw is under way or toys rain in (then the line before serves: the grab is given back). `1;seed;round;phase;trick;made;score;grabs;tickets;out;best hand;most in a hand;first grab (1);empty grabs;parts,…;gear,…;kind,x,y,turn,gold/…;size of the claw;height of the wall` (x and y in thousandths, the last two in ten-thousandths: parts that were bought are fitted when the next round begins). */
+    val line: String? get() = if (phase != Phase.AIM && phase != Phase.CLEARED && phase != Phase.LOST) null else (listOf(1, seed, round, phase.ordinal, trick.ordinal, made, score, grabs, tickets, out, bestHand, bestCount, if (first) 1 else 0, empties, parts.joinToString(","), gear.joinToString(",")) + pile.toys.joinToString("/") { "${it.kind.ordinal},${(it.x * 1000).roundToInt()},${(it.y * 1000).roundToInt()},${it.turn.roundToInt()},${if (it.gold) 1 else 0}" } + listOf(claw.scale, pile.wall).map { "${(it * 10000).roundToInt()}" }).joinToString(";")
+
     fun copy(): Run {
         val c = Run(seed, gear); c.rng = Random(rng.nextInt()); c.pile = pile.copy(); c.claw = claw.copy(); parts.copyInto(c.parts); c.phase = phase; c.round = round; c.trick = trick; c.target = target; c.made = made; c.score = score; c.grabs = grabs; c.tickets = tickets; c.hand.clear(); c.hand += hand.map { it.copy() }
         c.out = out; c.bestHand = bestHand; c.bestCount = bestCount; c.time = time; c.since = since; c.pressed = pressed; c.closedAt = closedAt; c.rain += rain.map { it.copy() }; c.gap = gap; c.first = first; c.empties = empties; c.heat = heat; c.load = load; c.strain = strain; c.thumb = thumb; c.goal = goal; return c
+    }
+
+    companion object {
+        /** The run that wrote this line; null where the line makes no sense. */
+        fun read(line: String): Run? {
+            val p = line.split(";"); if (p.size != 19 || p[0] != "1") return null; val claw = p[17].toIntOrNull()?.takeIf { it in 3000..30000 } ?: return null; val wall = p[18].toIntOrNull()?.takeIf { it in 10000..60000 } ?: return null
+            val n = p.subList(0, 14).map { it.toIntOrNull()?.takeIf { v -> v >= 0 } ?: return null }; val phase = Phase.entries.getOrNull(n[3]) ?: return null; val trick = Trick.entries.getOrNull(n[4]) ?: return null
+            if (n[2] !in 1..9999 || n[7] > 99 || n[12] > 1 || phase != Phase.AIM && phase != Phase.CLEARED && phase != Phase.LOST) return null
+            fun numbers(s: String, most: List<Int>) = s.split(",").map { it.toIntOrNull() ?: -1 }.takeIf { it.size == most.size && it.indices.all { i -> it[i] in 0..most[i] } }
+            val parts = numbers(p[14], Part.entries.map { it.most }) ?: return null; val gear = numbers(p[15], Gear.entries.map { it.most }) ?: return null
+            val toys = if (p[16].isEmpty()) emptyList() else p[16].split("/").map { t -> t.split(",").map { it.toIntOrNull() ?: return null }.takeIf { it.size == 5 && it[0] in Kind.entries.indices && it[4] in 0..1 } ?: return null }; if (toys.size > 400) return null
+            val r = Run(n[1], gear.toIntArray()); parts.forEachIndexed { i, v -> r.parts[i] = v }; r.round = n[2]; r.begin(); r.rain.clear(); r.pile.toys.clear(); r.pile.shut = false
+            for (t in toys) r.pile.toys += Toy(Kind.entries[t[0]], (t[1] / 1000f).coerceIn(0f, Rules.WIDTH), (t[2] / 1000f).coerceIn(0f, Rules.RAIL + 3f), t[4] == 1).also { it.turn = t[3].toFloat() }
+            // (Dice of its own from here on, the same every time this line is read.)
+            r.rng = Random(line.hashCode()); r.phase = phase; r.trick = trick; r.claw.scale = claw / 10000f; r.pile.wall = wall / 10000f
+            r.made = n[5]; r.score = n[6]; r.grabs = n[7]; r.tickets = n[8]; r.out = n[9]; r.bestHand = n[10]; r.bestCount = n[11]; r.first = n[12] == 1; r.empties = n[13]; return r
+        }
     }
 }

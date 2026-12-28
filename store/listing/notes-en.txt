@@ -1,1 +1,1 @@
-Scores and call-outs now have a dark edge, so they can be read on any background.
+Your run is now kept. If the game is closed while you take a call or use another app, "이어 하기" (Continue) on the title brings back the toys, your parts and the shop just as they were.

@@ -55,6 +55,8 @@ class Game(private val host: Host) : ApplicationAdapter() {
     private var asked = 0
     private var still = 0f
     private var placed = ""
+    /** Which moment of the run was last written down. */
+    private var put = -1
     private var told = ""
     /** Pictures still to be got ready while the studio's mark is up, so that nothing stutters later. */
     internal val waiting = ArrayDeque(listOf("title", "logo", "bar", "slab", "room", "back", "marquee", "front", "hub", "arm", "finger", "trolley", "lamp", "token", "ticket") + List(6) { "owner$it" } + Kind.entries.flatMap { listOf("toy${it.ordinal}", "gold${it.ordinal}") } + List(Part.entries.size) { "part$it" } + List(Gear.entries.size) { "gear$it" } + List(5) { "trick${it + 1}" })
@@ -62,7 +64,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
     override fun create() {
         kit = Kit(); ears = Ears(host); ui = Ui(kit, ears); save = Save(host.read("save"))
         ears.sounds = host.read("sound") != "off"; ears.music = host.read("music") != "off"; ears.shakes = host.read("feel") != "off"
-        fit(); Gdx.input.setCatchKey(Input.Keys.BACK, true)
+        recall(); fit(); Gdx.input.setCatchKey(Input.Keys.BACK, true)
         Gdx.input.inputProcessor = object : InputAdapter() {
             private val v = Vector3(); private var onGlass = false
             private fun at(x: Int, y: Int): Vector3 { v.set(x.toFloat(), y.toFloat(), 0f); return ui.cam.unproject(v) }
@@ -80,8 +82,19 @@ class Game(private val host: Host) : ApplicationAdapter() {
     }
     private fun fit() { val w = if (wide > 0) wide else Gdx.graphics.width; val h = if (tall > 0) tall else Gdx.graphics.height; if (w == 0 || h == 0) return; ui.resize(w, h, if (wide > 0) h / 20 else Gdx.graphics.safeInsetTop, if (wide > 0) h / 40 else Gdx.graphics.safeInsetBottom) }
     override fun resize(width: Int, height: Int) = fit()
-    override fun pause() { if (place == Place.PLAY && over == Over.NONE) show(Over.PAUSE); keep() }
+    override fun pause() { if (place == Place.PLAY && over == Over.NONE) show(Over.PAUSE); keep(); jot() }
     private fun keep() { host.write("save", save.line) }
+    /** Writes down the run as it stands, and what lies in the shop: when the system closes the game, it goes on from there. (Nothing once its result has been shown.) */
+    private fun jot() {
+        val r = booth?.run; if (r == null || over == Over.RESULT) { host.write("run", ""); return }; val l = r.line ?: return
+        host.write("run", listOf(l, if (revived) 1 else 0, stocked, rolls, if (given) 1 else 0, stock.joinToString(",") { "${it?.ordinal ?: -1}" }).joinToString("|"))
+    }
+    private fun recall() {
+        val p = host.read("run").split("|"); if (p.size != 6) return; val run = Run.read(p[0]) ?: return; val n = p.subList(1, 5).map { it.toIntOrNull()?.takeIf { v -> v >= 0 } ?: return }
+        val some = if (p[5].isEmpty()) emptyList() else p[5].split(",").map { (it.toIntOrNull() ?: return).let { i -> if (i == -1) null else Part.entries.getOrNull(i) ?: return } }; if (some.size > Rules.OFFERS) return
+        booth = open(run).also { it.back() }; revived = n[0] == 1; stocked = n[1]; rolls = n[2]; given = n[3] == 1; stock += some
+    }
+    private fun open(run: Run) = Booth(kit, ui, ears, run) { t -> save.out(t).also { if (it) news += t.kind } }.also { it.taught = save.runs > 0 }
     private fun go(to: Place) { place = to; since = 0f; show(Over.NONE) }
     fun show(o: Over) { over = o; opened = 0f; if (o != Over.NONE) booth?.run?.forget() }
     /** The back key: closes what is open, stops the game, and from the title leaves. */
@@ -101,7 +114,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
     /** A new run, perhaps with a part already built in. */
     fun start(first: Part? = null) {
         val run = Run(if (seed != 0) seed else Random.nextInt(1, 1 shl 30), save.gear.copyOf()); if (first != null) run.give(first); news.clear()
-        booth = Booth(kit, ui, ears, run) { t -> save.out(t).also { if (it) news += t.kind } }.also { it.taught = save.runs > 0 }; stocked = 0; revived = false; doubled = false; beat = false; go(Place.PLAY); ears.sound("clear", .5f, 1.2f)
+        booth = open(run); put = -1; stock.clear(); stocked = 0; revived = false; doubled = false; beat = false; go(Place.PLAY); ears.sound("clear", .5f, 1.2f)
     }
     private fun home() { between { if (booth?.run?.lost == true) booth = null; go(Place.TITLE) } }
 
@@ -114,8 +127,8 @@ class Game(private val host: Host) : ApplicationAdapter() {
         ui.begin(dt); kit.batch.begin()
         if (place == Place.PLAY && b != null) {
             if (over == Over.NONE || over == Over.LOST || over == Over.SHOP) b.step(dt)
-            b.draw()
-            if (over == Over.NONE && b.done > .9f) { if (!b.run.lost) { if (stocked != b.run.round) { stocked = b.run.round; stock(); rolls = 0; given = false }; show(Over.SHOP) } else if (revived) finish() else show(Over.LOST) }
+            b.draw(); val now = b.run.round * 1000 + b.run.grabs * 10 + b.run.phase.ordinal; if (now != put && b.run.line != null) { put = now; jot() }
+            if (over == Over.NONE && b.done > .9f) { if (!b.run.lost) { if (stocked != b.run.round) { stocked = b.run.round; stock(); rolls = 0; given = false; keep(); jot() }; show(Over.SHOP) } else if (revived) finish() else show(Over.LOST) }
         }
         when (place) { Place.LOGO -> logo(); Place.TITLE -> title(); Place.PLAY -> if (over != Over.SHOP) controls() }
         when (over) {
@@ -127,7 +140,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
         if (host.heard) b?.run?.let { r -> val how = "run ${r.round} ${r.phase} grabs ${r.grabs} made ${r.made}/${r.target} out ${r.out} tickets ${r.tickets} score ${r.score}"; if (how != told) { told = how; host.tell(how) } }
         if (host.heard) { val spots = ui.places; if (spots != placed) { placed = spots; host.tell("places $spots") } }
     }
-    private fun finish() { val r = booth!!.run; earned = Rules.coins(r.round, r.out, save[Gear.TILL]); save.earn(earned); beat = save.note(r.score, r.round); shownCoins = 0f; host.trade.finished(); keep(); show(Over.RESULT); ears.sound("over") }
+    private fun finish() { val r = booth!!.run; earned = Rules.coins(r.round, r.out, save[Gear.TILL]); save.earn(earned); beat = save.note(r.score, r.round); shownCoins = 0f; host.trade.finished(); keep(); show(Over.RESULT); jot(); ears.sound("over") }
     /** What an ad gives; whoever bought the ads off gets it at once. */
     /** An ad was asked for: until the answer comes nothing can be pressed (for some seconds at most), and it counts once, on the screen that asked. */
     private fun answer(then: (Boolean) -> Unit): (Boolean) -> Unit { val mine = ++asked; val from = place to over; still = 6f; return { if (mine == asked) { asked++; still = 0f; if (from == place to over) then(it) } } }
@@ -155,7 +168,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
         val c = if (broad) ui.w * .72f else ui.w / 2; val drop = Interpolation.bounceOut.apply(min(1f, since / .7f)); val y = ui.high - 2.3f
         ui.fit("logo", ui.w / 2, y + (1 - drop) * 6f, 9f, 4.3f)
         if (save.runs > 0) { kit.draw(kit.picture("bar"), ui.w / 2, y - 2.75f, 5.4f, .9f, 0f, Ink.CREAM); ui.words("최고 %,d점 · ${save.round}판".format(save.best), ui.w / 2, y - 2.75f, .42f, Ink.DARK, within = 4.8f) }
-        val b = ui.low + .3f; val going = booth != null && !booth!!.run.lost
+        val b = ui.low + .3f; val going = booth != null
         if (going) { val r = booth!!.run; ui.button("이어 하기", "이어 하기", c, b + 3.75f, 6.4f, 1.55f, small = "${r.round}판 · ${commas(r.score)}점") { go(Place.PLAY) }; ui.button("새로 하기", "새로 하기", c, b + 5.35f, 4.4f, 1.05f, Ink.DENIM) { start() } }
         else ui.button("게임 시작", "게임 시작", c, b + 3.75f, 6.4f, 1.65f) { start() }
         ui.button("정비", "정비", c - 1.68f, b + 2.1f, 3.2f, 1.25f, Ink.TEAL, icon = "gear0") { show(Over.GEAR) }
@@ -192,11 +205,11 @@ class Game(private val host: Host) : ApplicationAdapter() {
             val l = r[q]; val can = r.tickets >= r.price(q); ui.panel(c, y, w, h - .2f); ui.fit("part${q.ordinal}", c - w / 2 + 1.2f, y, 1.6f, h - .6f); val x = c - w / 2 + 2.25f
             ui.title(Words.name(q), x, y + h * .2f, .52f, Ink.DARK, Align.left); ui.words(Words.effect(q), x, y - h * .09f, .39f, Ink.DENIM, Align.left, within = w - 4.75f)
             for (n in 0 until q.most) kit.draw(kit.disc, x + .1f + n * .3f, y - h * .3f, .2f, .2f, 0f, if (n < l) Ink.RUST else Ink.WOOL, if (n < l) 1f else .5f)
-            ui.button("달기 ${Words.name(q)}", "${r.price(q)}", c + w / 2 - 1.3f, y, 2.05f, 1.2f, if (can) Ink.TEAL else Ink.WOOL, icon = "ticket") { if (r.buy(q)) { stock[i] = null; look = q; ears.sound("bang", .5f, 1.3f); ears.sound("total", .6f) } else ears.sound("empty", .5f) }
+            ui.button("달기 ${Words.name(q)}", "${r.price(q)}", c + w / 2 - 1.3f, y, 2.05f, 1.2f, if (can) Ink.TEAL else Ink.WOOL, icon = "ticket") { if (r.buy(q)) { stock[i] = null; look = q; jot(); ears.sound("bang", .5f, 1.3f); ears.sound("total", .6f) } else ears.sound("empty", .5f) }
         }
         val y1 = high - h * 3 - .7f; val cost = 1 + rolls
-        ui.button("다시 고르기", "다시 고르기", c - w / 4 + .03f, y1, w / 2 - .15f, 1.15f, if (r.tickets >= cost) Ink.TEAL else Ink.WOOL, small = "표 ${cost}장") { if (r.pay(cost)) { rolls++; stock(); ears.sound("ticket") } else ears.sound("empty", .5f) }
-        ui.button("표 받기", "표 3장 받기", c + w / 4 - .03f, y1, w / 2 - .15f, 1.15f, Ink.TEAL, small = if (given) "받았어요" else gift("광고 없이", "광고 보기"), on = gifts && !given) { reward { given = true; r.gain(3); ears.sound("ticket") } }
+        ui.button("다시 고르기", "다시 고르기", c - w / 4 + .03f, y1, w / 2 - .15f, 1.15f, if (r.tickets >= cost) Ink.TEAL else Ink.WOOL, small = "표 ${cost}장") { if (r.pay(cost)) { rolls++; stock(); jot(); ears.sound("ticket") } else ears.sound("empty", .5f) }
+        ui.button("표 받기", "표 3장 받기", c + w / 4 - .03f, y1, w / 2 - .15f, 1.15f, Ink.TEAL, small = if (given) "받았어요" else gift("광고 없이", "광고 보기"), on = gifts && !given) { reward { given = true; r.gain(3); jot(); ears.sound("ticket") } }
         // What is in the machine: a touch says what it does.
         val y2 = y1 - 1.45f; val some = Part.entries.filter { r[it] > 0 }; val gap = w / Rules.SLOTS
         for (i in 0 until Rules.SLOTS) { val x = c - w / 2 + gap * (i + .5f); kit.draw(kit.picture("slab"), x, y2, gap * .9f, gap * .9f, 0f, Ink.DARK); some.getOrNull(i)?.let { q -> ui.spot("부품 ${Words.name(q)}", x - gap / 2, y2 - gap / 2, gap, gap) { look = q }; ui.fit("part${q.ordinal}", x, y2, gap * .75f, gap * .75f); if (r[q] > 1) { kit.draw(kit.disc, x + gap * .3f, y2 - gap * .3f, .42f, .42f, 0f, Ink.RUST); ui.title("${r[q]}", x + gap * .3f, y2 - gap * .3f, .32f) } } }
@@ -207,7 +220,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
     private fun lost() {
         ui.cover(min(.65f, opened * 3f)); val r = booth!!.run; val c = ui.w / 2; val m = ui.h / 2; ui.panel(c, m, 7.8f, 9.2f); ui.title("%,d점 모자라요".format(max(0, r.target - r.made)), c, m + 3.4f, .7f, Ink.DARK, within = 7f)
         ui.fit("owner2", c, m + 1.35f, 4f, 3f); val w = 5.6f; kit.box(c - w / 2, m - .62f, w, .26f, Ink.WOOL, .5f); kit.box(c - w / 2, m - .62f, w * min(1f, r.made.toFloat() / r.target), .26f, Ink.TEAL); ui.words("%,d / %,d".format(r.made, r.target), c, m - 1f, .36f, Ink.DENIM)
-        ui.button("세 번 더 뽑기", "세 번 더 뽑기", c, m - 2.15f, 6.2f, 1.6f, small = gift("광고 없이", "광고 보고 이어 하기"), on = gifts) { reward { revived = true; r.revive(); booth!!.more(); show(Over.NONE); ears.sound("clear", .7f) } }
+        ui.button("세 번 더 뽑기", "세 번 더 뽑기", c, m - 2.15f, 6.2f, 1.6f, small = gift("광고 없이", "광고 보고 이어 하기"), on = gifts) { reward { revived = true; r.revive(); booth!!.more(); show(Over.NONE); jot(); ears.sound("clear", .7f) } }
         ui.link("끝내기", "끝내기", c, m - 3.7f, .46f, Ink.DARK) { finish() }
     }
 
@@ -258,7 +271,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
     }
     private fun wipe() {
         ui.cover(1f); cover("room", .7f); val c = ui.w / 2; val m = ui.h / 2; ui.panel(c, m, 8f, 6.4f); ui.title("기록을 지울까요?", c, m + 2f, .66f, Ink.DARK); ui.words("점수, 동전, 정비, 도감이 모두 처음으로 돌아가요", c, m + 1.15f, .36f, Ink.DENIM, within = 7f)
-        ui.button("지우기", "지우기", c, m - .1f, 5.6f, 1.25f) { save.wipe(); booth = null; keep(); show(Over.SETTINGS) }; ui.button("그만두기", "그만두기", c, m - 1.7f, 5.6f, 1.25f, Ink.DENIM) { show(Over.SETTINGS) }
+        ui.button("지우기", "지우기", c, m - .1f, 5.6f, 1.25f) { save.wipe(); booth = null; keep(); jot(); show(Over.SETTINGS) }; ui.button("그만두기", "그만두기", c, m - 1.7f, 5.6f, 1.25f, Ink.DENIM) { show(Over.SETTINGS) }
     }
     private fun how() {
         val top = page("놀이 방법"); val c = ui.w / 2; val rows = listOf(

@@ -1,18 +1,8 @@
 package com.jeiel85.ppopgi
 
-import com.jeiel85.ppopgi.core.Breaks
-import com.jeiel85.ppopgi.core.Gear
-import com.jeiel85.ppopgi.core.Kind
-import com.jeiel85.ppopgi.core.Part
-import com.jeiel85.ppopgi.core.Rules
-import com.jeiel85.ppopgi.core.Run
-import com.jeiel85.ppopgi.core.Save
-import com.jeiel85.ppopgi.core.Toy
-import com.jeiel85.ppopgi.core.Trick
+import com.jeiel85.ppopgi.core.*
 import com.jeiel85.ppopgi.view.Words
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Test
 
 class SaveTest {
@@ -39,5 +29,32 @@ class SaveTest {
     }
     @Test fun `no ad before the second run is over nor soon after another`() {
         val b = Breaks(); assertFalse(b.due(1000)); b.finished(); assertFalse(b.due(1000)); b.finished(); assertTrue(b.due(1000)); b.shown(1000); assertFalse(b.due(1179)); assertTrue(b.due(1180))
+    }
+
+    private fun rest(r: Run) { var t = 0f; while (r.phase == Phase.POUR && t < 9f) { r.step(); t += Rules.STEP }; r.events.clear() }
+
+    @Test fun `a run goes on just as it stood`() {
+        var cleared = 0; var lost = 0
+        for (seed in 1..6) {
+            val r = Run(seed, IntArray(Gear.entries.size) { minOf(seed % 2, Gear.entries[it].most) }); val dice = kotlin.random.Random(seed); assertNull("toys still rain in", r.line); rest(r); var n = 0
+            fun same(): Run {
+                val q = Run.read(r.line!!)!!; assertEquals(r.line, q.line); assertEquals(r.phase, q.phase); assertEquals(r.target, q.target); assertEquals(r.trick, q.trick); assertEquals(r.claw.scale, q.claw.scale, .0001f); assertEquals(r.pile.wall, q.pile.wall, .0001f); assertEquals(r.grip, q.grip, 0f); assertEquals(r.pile.toys.size, q.pile.toys.size)
+                for (t in Part.entries) assertEquals(r[t], q[t]); assertEquals("the dice are the same every time", q.offers(), Run.read(r.line!!)!!.offers()); return q
+            }
+            while (r.round < 9 && r.phase != Phase.LOST && n++ < 60) {
+                same(); r.point(3.2f + dice.nextFloat() * 6f); repeat(90) { r.step() }; assertTrue(r.let()); while (r.phase == Phase.AIM) r.step(); assertNull("nothing is written while the claw is under way", r.line)
+                while (r.phase != Phase.AIM && r.phase != Phase.CLEARED && r.phase != Phase.LOST) r.step(); r.events.clear()
+                if (r.phase == Phase.CLEARED) { cleared++; val q = same(); r.offers().firstOrNull { r.price(it) <= r.tickets }?.let { assertTrue(r.buy(it)); same() }; q.next(); assertEquals(r.round + 1, q.round); assertEquals(Phase.POUR, q.phase); r.next(); rest(r) }
+            }
+            if (r.phase == Phase.LOST) { lost++; val q = same(); q.revive(); assertEquals(3, q.grabs); assertEquals(Phase.AIM, q.phase) }
+            // The toys lie where they lay: nothing is thrown about when it is read.
+            val q = Run.read(r.line!!)!!; val was = q.pile.toys.map { it.x to it.y }; repeat(60) { q.step() }; for ((i, t) in q.pile.toys.withIndex()) assertTrue("a toy went from ${was[i]} to ${t.x}, ${t.y}", kotlin.math.hypot(t.x - was[i].first, t.y - was[i].second) < 1.2f)
+        }
+        assertTrue("cleared $cleared", cleared > 1); assertTrue("lost $lost", lost > 1)
+    }
+    @Test fun `a line of a run that makes no sense is not believed`() {
+        val good = Run(7).also { rest(it) }.line!!; assertNotNull(Run.read(good)); val p = good.split(";")
+        fun with(i: Int, v: String) = p.toMutableList().also { it[i] = v }.joinToString(";")
+        for (bad in listOf("", "x", "$good;1", with(0, "2"), with(2, "0"), with(2, "x"), with(3, "0"), with(3, "3"), with(3, "99"), with(4, "99"), with(6, "-1"), with(7, "100"), with(12, "2"), with(14, "0,0"), with(14, p[14].replaceFirst("0", "99")), with(15, p[15] + ",0"), with(16, "1,2,3"), with(16, "99,1000,1000,0,0"), with(16, "1,1000,1000,0,2"), with(17, "0"), with(18, "x"))) assertNull(bad, Run.read(bad))
     }
 }
