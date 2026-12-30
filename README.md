@@ -1,6 +1,14 @@
-# 인형 뽑기
+<img src="docs/icon.webp" width="112" align="right" alt="인형 뽑기 아이콘">
+
+# 인형 뽑기 — 오락실 뽑기 게임
 
 밤이 된 오락실의 뽑기 기계에서 못생긴 펠트 인형을 한 움큼씩 뽑아 올리는 게임입니다. 판마다 목표가 오르고, 판 사이에 기계를 뜯어고치며, 세 판마다 심술궂은 주인이 기계에 손을 댑니다.
+
+**[소개 페이지](https://jeiel85.github.io/ppopgi/)** · [Play 비공개 테스트 참여](https://play.google.com/apps/testing/com.jeiel85.ppopgi)([테스터 그룹](https://groups.google.com/g/sitdory-tester) 가입 후) · [개인정보처리방침](https://jeiel85.github.io/ppopgi/privacy.html)
+
+| 영어 이름 | 장르 | 기기 | 기술 | 상태 |
+|---|---|---|---|---|
+| Claw Machine | 오락실 뽑기 게임 | Android 8.0 이상 | Kotlin · libGDX | Google Play 비공개 테스트 |
 
 - 패키지: `com.jeiel85.ppopgi` (디버그는 `.debug`). Google Play 비공개 테스트에 올립니다([docs/PLAY_RELEASE.md](docs/PLAY_RELEASE.md)). GitHub에는 소스만 있고 APK는 내지 않습니다.
 - 0.2.1까지는 오른쪽으로만 가는 집게를 때맞춰 떼는 게임이었습니다. 0.3.0에서 규칙·그림·소리·엔진을 모두 새로 만들었습니다([docs/DECISIONS.md](docs/DECISIONS.md)).
